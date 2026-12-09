@@ -15,7 +15,11 @@ export function resolvePrompt(value: string | undefined, defaultPrompt: string):
  */
 export const DEFAULT_SETTINGS: HiWordsSettings = {
     vocabularyBooks: [],
+    favorites: [],
+    favoritesMigrationVersion: 0,
     hidictPath: '',
+    mdxFolder: '',
+    mdxPath: '',
     studyProgress: {},
     masteredMigrationVersion: 0,
     showDefinitionOnHover: true,

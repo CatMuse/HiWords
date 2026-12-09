@@ -197,3 +197,12 @@ test('changing Canvas node color does not move or resize any nodes', async () =>
     const expected = structuredClone(original); expected.nodes[2].color = '3';
     assert.deepEqual(JSON.parse(content), expected);
 });
+test('a star is independent of where vocabulary sentences are saved',()=>{
+ const service=new api.HiWordsMutationService({});
+ const word={source:'words.hiwords',cardKind:'language.word',card:{id:'w',title:'record',data:{language:'en',translationLanguage:'zh-CN',itemType:'word',meanings:[],examples:[{id:'e',text:'Dictionary example'}]}}};
+ const before=service.getSavedSentences(word);word.favorite=true;
+ assert.deepEqual(service.getSavedSentences(word),before);
+ word.card.readingRecords=[{id:'r',text:'Personal reading',source:'Reading.md'}];word.favorite=false;
+ const records=service.getSavedSentences(word);word.favorite=true;assert.deepEqual(service.getSavedSentences(word),records);
+ assert.equal(word.card.data.examples[0].text,'Dictionary example');
+});

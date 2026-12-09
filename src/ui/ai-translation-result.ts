@@ -1,6 +1,6 @@
 import type { TranslationResult } from '../services/translation-result';
 import { dictText } from '../dictionary/text';
-import { renderHiWordsMeanings, renderHiWordsSentences, renderHiWordsForms, renderHiWordsDerivedWords, renderHiWordsMorphology, renderHiWordsPhrases, renderHiWordsUsage, renderHiWordsRelations, renderHiWordsMemory, renderHiWordsSources } from './hiwords-card-sections';
+import { renderHiWordsMeanings, renderHiWordsSentences, renderHiWordsForms, renderHiWordsDerivedWords, renderHiWordsPhrases, renderHiWordsUsage, renderHiWordsRelations, renderHiWordsSources } from './hiwords-card-sections';
 
 /** Word details reuse the same content components as the vocabulary editor and library. */
 export function renderAiTranslationResult(container: HTMLElement, result: TranslationResult): void {
@@ -16,10 +16,8 @@ export function renderAiTranslationResult(container: HTMLElement, result: Transl
         renderHiWordsPhrases(body, card);
         renderHiWordsForms(body, card);
         renderHiWordsUsage(body, card);
-        renderHiWordsMorphology(body, card);
         renderHiWordsDerivedWords(body, card);
         renderHiWordsRelations(body, card);
-        renderHiWordsMemory(body, card);
         renderHiWordsSources(body, card);
     } else if (result.kind === 'sentence') {
         section(body, dictText('translation'), undefined, 'translation').createDiv({ cls: 'hi-words-ai-translation', text: result.translation });

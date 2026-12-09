@@ -1,5 +1,4 @@
-import { Component, setIcon } from 'obsidian';
-import { dictText } from '../dictionary/text';
+import type { Component } from 'obsidian';
 
 interface PanelRect { left: number; top: number; width: number; height: number }
 
@@ -13,26 +12,15 @@ export function clampAiDetailRect(rect: PanelRect, viewport: { width: number; he
 
 /** Listeners belong to this opening of the panel, including document-level drag listeners. */
 export function registerAiDetailInteractions(component: Component, doc: Document, root: HTMLElement,
-    header: HTMLElement, pin: HTMLButtonElement, close: () => void): (rect: PanelRect) => void {
+    header: HTMLElement): (rect: PanelRect) => void {
     const win = doc.defaultView!;
-    let pinned = true, moved = false;
+    let moved = false;
     let rect: PanelRect = { left: 8, top: 8, width: 320, height: 400 };
     let drag: { id: number; x: number; y: number; left: number; top: number } | undefined;
     const apply = (next: PanelRect) => {
         rect = clampAiDetailRect(next, { width: win.innerWidth, height: win.innerHeight });
         for (const key of ['left', 'top', 'width', 'height'] as const) root.style[key] = `${rect[key]}px`;
     };
-    const updatePin = () => {
-        root.setAttribute('data-pinned', String(pinned));
-        pin.setAttribute('aria-pressed', String(pinned));
-        pin.setAttribute('aria-label', dictText(pinned ? 'unpinPanel' : 'pinPanel'));
-        setIcon(pin, pinned ? 'pin' : 'pin-off');
-    };
-    updatePin();
-    component.registerDomEvent(pin, 'click', () => { pinned = !pinned; updatePin(); });
-    component.registerDomEvent(doc, 'pointerdown', event => {
-        if (!pinned && !root.contains(event.target as Node)) close();
-    }, true);
     const stop = () => { drag = undefined; root.classList.remove('is-dragging'); };
     component.registerDomEvent(header, 'pointerdown', event => {
         if (event.button !== 0 || event.isPrimary === false || (event.target as Element).closest('button')) return;

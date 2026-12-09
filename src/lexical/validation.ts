@@ -4,6 +4,7 @@ const optionalString = (value: unknown): boolean => value === undefined || typeo
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(item => typeof item === 'string');
 const optionalStrings = (value: unknown): boolean => value === undefined || strings(value);
 const array = (value: unknown, check: (item: Record<string, unknown>) => boolean): boolean => value === undefined || (Array.isArray(value) && value.every(item => record(item) && check(item)));
+const validPhonetics = (value: unknown): boolean => record(value) && ['us', 'uk', 'unclassified'].every(key => optionalString(value[key])) && optionalStrings(value.sourceIds);
 const sourced = (item: Record<string, unknown>): boolean => optionalStrings(item.sourceIds);
 const positions = (value: unknown): boolean => strings(value) && value.length > 0 && value.every(item => PARTS_OF_SPEECH.includes(item as typeof PARTS_OF_SPEECH[number]));
 const example = (item: Record<string, unknown>): boolean => typeof item.id === 'string' && typeof item.text === 'string' && optionalString(item.translation) && optionalString(item.meaningId) && sourced(item);
@@ -12,15 +13,19 @@ const example = (item: Record<string, unknown>): boolean => typeof item.id === '
 export function isLexicalContent(value: unknown): value is LexicalContent {
     if (!record(value)) return false;
     if (typeof value.language !== 'string' || typeof value.translationLanguage !== 'string' || !['word', 'phrase', 'term'].includes(value.itemType as string)) return false;
+    if (value.cefrEstimated !== undefined && typeof value.cefrEstimated !== 'boolean') return false;
+    if (!optionalStrings(value.examTags)) return false;
+    if (value.identity !== undefined && !(record(value.identity) && typeof value.identity.dictionaryId === 'string' && typeof value.identity.entryId === 'string' && optionalString(value.identity.version))) return false;
+    if (Array.isArray(value.meanings) && !value.meanings.every(item => record(item) && ['grammar', 'patterns', 'register', 'domains'].every(key => optionalStrings(item[key])) && optionalString(item.upstreamId) && (item.phonetics === undefined || validPhonetics(item.phonetics)))) return false;
+    if (!['topic', 'tip', 'usageNote'].every(key => optionalString(value[key]))) return false;
+    if (value.cefr !== undefined && !['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(value.cefr as string)) return false;
     if (!Array.isArray(value.meanings) || !value.meanings.every(item => record(item) && typeof item.id === 'string' && positions(item.partsOfSpeech) && optionalStrings(item.sourceLabels) && optionalString(item.translation) && optionalString(item.definition) && sourced(item))) return false;
     if (value.phonetics !== undefined && !(record(value.phonetics) && ['us', 'uk', 'unclassified'].every(key => optionalString((value.phonetics as Record<string, unknown>)[key])) && sourced(value.phonetics))) return false;
     if (!array(value.examples, example) || !array(value.forms, item => typeof item.text === 'string' && strings(item.types) && item.types.every(type => FORM_TYPES.includes(type as typeof FORM_TYPES[number])) && sourced(item))) return false;
     if (!array(value.derivedWords, item => typeof item.text === 'string' && (item.partsOfSpeech === undefined || positions(item.partsOfSpeech)) && optionalString(item.translation) && sourced(item))) return false;
     if (!array(value.phrases, item => typeof item.id === 'string' && typeof item.text === 'string' && ['phrase', 'collocation'].includes(item.type as string) && optionalString(item.translation) && array(item.examples, example) && sourced(item))) return false;
-    if (value.usage !== undefined && !(record(value.usage) && ['register', 'patterns', 'notes', 'commonMistakes'].every(key => optionalStrings((value.usage as Record<string, unknown>)[key])))) return false;
-    if (value.morphology !== undefined && !(record(value.morphology) && optionalString(value.morphology.explanation) && array(value.morphology.components, item => typeof item.type === 'string' && typeof item.form === 'string' && optionalString(item.meaning)))) return false;
-    if (!array(value.relations, item => typeof item.type === 'string' && typeof item.target === 'string' && optionalString(item.note)) || !array(value.memory, item => typeof item.type === 'string' && typeof item.text === 'string')) return false;
-    if (value.frequency !== undefined && !(record(value.frequency) && typeof value.frequency.source === 'string' && (value.frequency.rank === undefined || (Number.isInteger(value.frequency.rank) && Number(value.frequency.rank) > 0)) && (value.frequency.level === undefined || (Number.isInteger(value.frequency.level) && Number(value.frequency.level) >= 1 && Number(value.frequency.level) <= 5)))) return false;
+    if (!array(value.relations, item => typeof item.type === 'string' && typeof item.target === 'string' && optionalString(item.note) && optionalString(item.meaningId))) return false;
+    if (value.frequency !== undefined && !(record(value.frequency) && typeof value.frequency.source === 'string' && (value.frequency.zipf === undefined || (typeof value.frequency.zipf === 'number' && Number.isFinite(value.frequency.zipf))) && (value.frequency.rank === undefined || (Number.isInteger(value.frequency.rank) && Number(value.frequency.rank) > 0)) && (value.frequency.level === undefined || (Number.isInteger(value.frequency.level) && Number(value.frequency.level) >= 1 && Number(value.frequency.level) <= 5)))) return false;
     if (!array(value.sources, item => typeof item.id === 'string' && ['dictionary', 'ai'].includes(item.type as string) && typeof item.name === 'string' && ['url', 'version', 'license', 'provider', 'model'].every(key => optionalString(item[key])))) return false;
     const ids = new Set<string>();
     for (const item of [...value.meanings, ...(value.examples as Record<string, unknown>[] || []), ...(value.phrases as Record<string, unknown>[] || []), ...(value.phrases as Record<string, unknown>[] || []).flatMap(item => item.examples as Record<string, unknown>[] || [])]) {
@@ -30,7 +35,7 @@ export function isLexicalContent(value: unknown): value is LexicalContent {
     const sources = value.sources as Record<string, unknown>[] || [];
     const sourceIds = new Set(sources.map(item => item.id));
     if (sourceIds.size !== sources.length || sources.some(item => !(item.id as string).trim())) return false;
-    const items = [...value.meanings, ...(value.examples as Record<string, unknown>[] || []), ...(value.forms as Record<string, unknown>[] || []), ...(value.derivedWords as Record<string, unknown>[] || []), ...(value.phrases as Record<string, unknown>[] || []), ...(value.phrases as Record<string, unknown>[] || []).flatMap(item => item.examples as Record<string, unknown>[] || []), ...(record(value.phonetics) ? [value.phonetics] : [])];
+    const items = [...(value.relations as Record<string, unknown>[] || []), ...value.meanings, ...value.meanings.flatMap(item => item.phonetics ? [item.phonetics as Record<string, unknown>] : []), ...(value.examples as Record<string, unknown>[] || []), ...(value.forms as Record<string, unknown>[] || []), ...(value.derivedWords as Record<string, unknown>[] || []), ...(value.phrases as Record<string, unknown>[] || []), ...(value.phrases as Record<string, unknown>[] || []).flatMap(item => item.examples as Record<string, unknown>[] || []), ...(record(value.phonetics) ? [value.phonetics] : [])];
     const meanings = new Set(value.meanings.map(item => item.id));
     return items.every(item => (item.sourceIds as string[] || []).every(id => sourceIds.has(id)) && (item.meaningId === undefined || meanings.has(item.meaningId)));
 }

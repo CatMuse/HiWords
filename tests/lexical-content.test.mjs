@@ -71,3 +71,26 @@ test('the reference v3 file validates and non-language draft fields survive seri
     assert.equal(api.parseHiWordsEditorDocument(api.serializeHiWordsPack(pack)).kind, 'hiwords');
     assert.equal(JSON.parse(api.serializeHiWordsPack(pack)).cards[0].data.definition, '');
 });
+
+test('concise entry fields survive AI parsing, quick-add, serialization and draft merging independently of personal notes', () => {
+    const parsed = api.parseAiLexicalContent({
+        meanings: [{ partsOfSpeech: ['noun'], translation: '原则', definition: 'A guiding rule.' }],
+        cefr: 'B2', topic: 'thinking', tip: 'Distinguish principle from principal.', usageNote: 'Usually countable.',
+        derivedWords: [{ text: 'principled', partsOfSpeech: ['adjective'] }], relations: [{ type: 'antonym', target: 'unprincipled' }],
+    });
+    assert.ok(parsed); assert.equal(parsed.cefr, 'B2'); assert.equal(api.isLexicalContent(parsed), true);
+    const pack = api.createEmptyHiWordsPack('Words');
+    const card = api.appendWordCard(pack, { word: 'principle', definition: '原则', lexical: { id: 'entry', text: 'principle', ...parsed } });
+    card.note = { text: 'My personal reminder' };
+    card.data.morphology = { explanation: 'Existing root notes' }; card.fieldValues = { old: 'preserve me' };
+    const saved = api.parseHiWordsEditorDocument(api.serializeHiWordsPack(pack));
+    assert.equal(saved.kind, 'hiwords');
+    const restored = saved.pack.cards[0];
+    for (const key of ['cefr', 'topic', 'tip', 'usageNote']) assert.equal(restored.data[key], parsed[key]);
+    assert.equal(restored.data.morphology, undefined); assert.equal(restored.fieldValues.old, 'preserve me');
+    const merged = api.mergeGeneratedContent(restored, { ...parsed, tip: 'Replacement', topic: 'different' });
+    assert.equal(merged.data.tip, parsed.tip); assert.equal(merged.data.topic, 'thinking'); assert.equal(merged.note.text, 'My personal reminder');
+    assert.equal(api.parseAiLexicalContent({ meanings: [{ partsOfSpeech: ['noun'], translation: 'word' }], cefr: 'expert' }).cefr, undefined);
+    assert.equal(api.isLexicalContent({ ...parsed, cefr: 'expert' }), false);
+    assert.equal(api.isLexicalContent({ ...parsed, tip: 42 }), false);
+});

@@ -6,6 +6,17 @@
 
 本规范覆盖单词、短语和术语。目标是让词典查询、AI 生成、词库编辑和导出使用相同的字段含义。人物、概念和自定义卡片继续使用各自的内容模型。
 
+## 精简语言卡编辑器（2026-12-03）
+
+编辑器直接编辑统一模型。保留词条、发音、释义、例句、词形、短语与搭配、派生词与关联词、用法与辨析、分类、个人记录及可选图片。
+
+- 删除 `standardForm / phraseType / syllables / stress / morphology / memory / usage`，导入适配器和 AI 不再生成这些字段，保存时通过明确投影排除它们。
+- 用法仅保留 `tip` 和 `usageNote`；义项自身的语法、句型和语域仍可记录。
+- 词频只读，排名和 Zipf 不再作为输入项；来源、身份和上游义项 ID 留在后台。
+- 词条语言设置默认折叠；来源仅以折叠摘要展示。义项音标默认折叠，仅不同于词条读音时展开。
+- 字段管理保留 17 项，独立设置编辑显示、阅读显示和 AI。来源仅支持阅读显示。
+- 个人笔记、阅读原句与通用词典例句独立保存。自定义字段继续直接编辑。
+
 ## 数据边界
 
 分开保存三类数据：
@@ -14,7 +25,7 @@
 2. **阅读上下文**：选中文本、当前句子、上下文译义、整句翻译、句子结构和阅读出处，属于一次阅读记录。
 3. **学习记录**：熟悉度、复习进度、收藏和学习时间，属于用户，不写入共享词条内容。
 
-用户备注使用卡片已有的 `note`；词条中的 `usage.notes` 专门表示语言用法说明，两者不混用。
+用户备注使用卡片已有的 `note`；通用用法使用 `tip`、`usageNote`，两者不混用。
 
 ## 通用规则
 
@@ -44,11 +55,8 @@
 | `examples` | Example[] | 例句 | 通用例句，可关联具体释义 |
 | `forms` | Form[] | 词形变化 | 一个词形可对应多个变化类型 |
 | `phrases` | Phrase[] | 短语与搭配 | 用类型区分短语和搭配 |
-| `usage` | object | 用法 | 语域、句型、用法说明和常见错误 |
 | `derivedWords` | object[] | 派生词 | 保留已有功能，统一为 `text`、`partsOfSpeech`、`translation` |
-| `morphology` | object | 词根词缀 | 保留已有 `components` 和 `explanation` 结构 |
 | `relations` | object[] | 关联词 | 保留已有 `type`、`target`、`note` 结构 |
-| `memory` | object[] | 记忆提示 | 保留已有 `type`、`text` 结构 |
 | `frequency` | object | 词频 | 保留词典的来源、排名和等级，未知时不展示低频判断 |
 | `sources` | Source[] | 来源 | 保存词典或 AI 来源；内容项用 `sourceIds` 引用 |
 
@@ -94,9 +102,9 @@
 - `examples`：可选例句列表，复用 Example 结构，不使用纯文本 `sentence`。
 - `sourceIds`：可选来源引用。
 
-### 用法 Usage
+### 用法与辨析
 
-固定使用 `register[]`（语域）、`patterns[]`（句型）、`notes[]`（用法说明）、`commonMistakes[]`（常见错误）。阅读场景说明归入 `notes`，不再维护另一套 `scenarios`；AI 的 `pitfalls` 归入 `commonMistakes`。
+仅使用可选字符串 `tip`（主要用法提示）与 `usageNote`（补充提醒或辨析）。不再维护全局结构化 `usage`；义项句型、语域保留在对应义项。
 
 ### 来源 Source
 
@@ -119,7 +127,6 @@
 | AI 翻译 | 中文 `meanings[].definition` | 改为 `translation`；新提示词明确要求，禁止仅按字段名搬运 |
 | AI 翻译 | `example / examples` | `examples[]`，去除完全相同项 |
 | AI 翻译 | `collocations` | `phrases[]`，类型为 `collocation` |
-| AI 翻译 | `usage / scenarios / pitfalls` | `usage.notes / notes / commonMistakes` |
 | AI 翻译 | `contextMeaning`、句子分析 | 放入阅读上下文，不并入通用释义 |
 | hiwords v2 | 卡片 `title` | 统一模型 `text`；继续由卡片标题承担持久化 |
 | hiwords v2 | `meanings[].partOfSpeech` | `partsOfSpeech[]` |
@@ -154,3 +161,65 @@
 5. 当前写入 schema v3。旧文件不自动重写，不维护隐式旧字段兼容分支；本次没有提供批量转换工具。
 
 验收：同一个词分别来自词典、AI 和 hiwords 导入时，字段含义、标签和展示方式一致；保存后再读取不丢失信息。释义不因词性相同被误合并，阅读上下文和学习记录不泄漏到共享词库。
+
+## 统一词库增补（2026-12-02）
+
+分级库与用户词库共用语言卡片，个人记录不写入 `data`。`purpose: favorites` 是旧文件标记；当前收藏独立保存在插件数据中，具体规则见 [收藏与词库](favorites.md)。
+
+| 位置 | 字段 | 规则 |
+| --- | --- | --- |
+| 文件 | `purpose` | `vocabulary / graded / favorites`，缺省仍是原有普通词库 |
+| 文件 | `dictionary` | `id / name / version / path / license`，关联词典；路径不是唯一身份 |
+| 文件 | `lexicalFields` | 统一字段 ID 到 `editorVisible / visible / aiAllowed` 的声明式规则；分别控制编辑器、阅读及 AI，隐藏不删除数据 |
+| 卡片 | `collectedAt` | 旧卡片首次收录时间；当前星标由插件收藏列表确定 |
+| 卡片 | `readingRecords[]` | `id / text / selectedText / source / createdAt / location?`，个人阅读出处，与通用例句分离 |
+| `data` | `identity` | `dictionaryId / entryId / version?`，用于跨收藏、分级库识别同一上游词条 |
+| `data` | `examTags` | 原始考试分类代码；与 CEFR 和词频分开 |
+| `data` | `cefrEstimated` | 标记来源声明或 AI 生成的等级估计；不能据此宣称经过词典核验 |
+| 义项 | `grammar / register / domains / patterns` | 语法细标、语域、领域、义项句型，均为可选字符串数组 |
+| 义项 | `phonetics` | 可选英美读音，兼容按词性共用读音的 MDX 展示 |
+| 义项 | `upstreamId` | 仅源数据实际提供时写入；不根据顺序伪造上游义项 ID |
+| 关系 | `meaningId` | 可选关联义项；删除义项后清除失效关联 |
+| 词频 | `zipf` | 原始 Zipf 数值；不能根据 MDX 星级反推 |
+
+`forms.types` 补充 `present / archaic`，保留上游提供的现在时和古语形态。拼写别名继续放在 `aliases`；高亮从 `forms` 建索引，歧义词形不静默选一个原词。
+
+`tip` 保存简明主要用法提示，`usageNote` 保存补充提醒或近义词辨析；义项句型用 `meanings[].patterns`，不再额外复制到全局句型。已有旧数据不自动归并、不自动改写。
+
+MDX 与 JSONL 使用同一 `openLearnerEntry` 转换终点。MDX HTML 不能恢复未导出的精确词频排名、重音数组、原始义项 ID、来源估计标记等；MDX 转换对此留空，用局部稳定义项 ID 关联例句。分级制作读取同版本 JSONL，能保留其原始值。两者字段定义相同，不承诺 HTML 中不存在的数据可被恢复。
+
+AI 通过同一字段目录约束可生成字段，估计 CEFR 明确标记；逐字段审阅默认只勾选原来为空的内容。词频、考试归属、上游身份、个人笔记与阅读记录不由 AI 生成。应用前检查原卡和字段策略是否变化。
+
+### 上游字段核对补充
+
+| 上游字段 | 统一目标／处理 |
+| --- | --- |
+| `word / phrase / collocation / display` | 卡片标题；`id / layer` 对应身份及条目类型 |
+| `senses[].sense_id / pos / zh / en_short` | 义项 `upstreamId / partsOfSpeech / translation / definition`；HTML 未导出 sense_id 时使用本地关联 ID |
+| `senses[].grammar_tag / register / patterns / ipa_us / ipa_uk` | 义项语法、语域／领域、句型、读音 |
+| `senses[].examples / synonyms / antonyms` | 关联同一义项的例句及关系 |
+| `ipa_us / ipa_uk` | 词条读音；音节与重音不再导入 |
+| `inflections / spelling_variants` | `forms / aliases` |
+| `word_family` | `derivedWords`；不再导入构词结构 |
+| `usage_tip / synonym_note / names[].note` | `tip / usageNote`；专名分类保留为义项标签 |
+| `level / level_estimated / exam_tags` | `cefr / cefrEstimated / examTags` |
+| `rank / zipf` | `frequency.rank / zipf`；MDX 只能恢复展示的星级 `level` |
+| `type / pattern` | 不再导入全局短语子类与句型，义项句型独立保留 |
+| `headwords` | 上游构建关联搭配索引；不额外写一份重复字段 |
+| `lookup_forms / lookup_aliases / inflections.lemmas` | 查询键及候选跳转；不把多原词候选当作拼写别名写入收藏 |
+| `zh_hant` | 本次简体输出明确不导入；源数据不改写 |
+| `confidence / reviewed / review_status / meta / game_ok / kid_safe / offensive / also_common / zipf_source / ipa_us_source` | 上游生产审核、游戏筛选及来源细节，不是本次统一学习字段；保留发布版归属与许可，不伪装成插件审核结论。需要原始生产元数据应读取原版 JSONL |
+
+完整代表样例见 `unified-vocabulary-examples.hiwords`。`lexicalFields.visible` 是当前 `.hiwords` 文件阅读策略；不改写外部 MDX 的原始 HTML。可解析的 MDX 详情与词库共用字段和渲染器；收藏本身不生成词库文件。
+
+## 查词与词库的统一展示（2026-12-03）
+
+支持解析的 MDX 详情通过 `mdxLexical` 转换成统一模型，再调用与词库侧边栏相同的 `renderWordCard`。不再直接展示独立的词典 HTML 布局。无法解析的第三方 MDX 保留隔离原始页，避免截断内容。
+
+完整详情按义项展示关联例句与近反义词，各项仅出现一次；未关联义项的内容仍独立展示。字段隐藏策略同样适用于义项内内容。考试标签使用统一文案，词频位于摘要区，词形直接展示。CEFR 估计属性继续保存，通过等级提示说明，不由 MDX 缺失信息反推。个人笔记、图片和阅读记录仍属于词库扩展。
+
+查询历史同时支持结构化正文和原始页面的滚动位置恢复，词典词条链接继续支持跳转和返回。此展示改造不重写现有词库数据。
+
+词频展示仅使用实际提供的量纲：有星级显示星级，有排名／Zipf 显示原始值；缺少星级不等于词频未知，不将一个量纲推算为另一个。
+
+读音统一位于标题后的音标区：重复的义项读音合并，不同读音以词性区分。点击音标按钮发音，详情面板不再提供单独喇叭按钮。

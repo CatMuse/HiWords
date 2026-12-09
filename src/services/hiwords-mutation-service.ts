@@ -1,3 +1,4 @@
+import { withVocabularyWrite } from './vocabulary-write-lock';
 import { TFile } from 'obsidian';
 import type HiWordsPlugin from '../../main';
 import {
@@ -48,6 +49,7 @@ export class HiWordsMutationService {
     }
 
     getSavedSentences(wordDef: WordDefinition): HiWordsSentence[] {
+        if (wordDef.card?.readingRecords !== undefined) return (wordDef.card?.readingRecords || []).map(r => ({ id: r.id, text: r.text, source: r.source }));
         return wordDef.card && wordDef.cardKind && isWordCard(wordDef.card, wordDef.cardKind) ? wordDef.card.data.examples || [] : wordDef.savedSentences || [];
     }
 
@@ -70,6 +72,12 @@ export class HiWordsMutationService {
         let saved = false;
         const success = await this.mutate(wordDef, (card, pack) => {
             if (!isWordCard(card, pack.cardKind)) return;
+            if (wordDef.card?.readingRecords !== undefined) {
+                const records = card.readingRecords || []; const existing = records.findIndex(r => normalizeSentence(r.text) === key);
+                if (existing >= 0) records.splice(existing, 1);
+                else records.push({ id: createStableId('reading'), text, selectedText: wordDef.readingSelectedText || wordDef.word, source: sentence.source || '', createdAt: new Date().toISOString() });
+                saved = existing < 0; card.readingRecords = records; return;
+            }
             const sentences = card.data.examples || [];
             const existing = sentences.findIndex(item => normalizeSentence(item.text) === key);
             if (existing >= 0) {
@@ -123,13 +131,18 @@ export class HiWordsMutationService {
     }
 
     private async mutate(wordDef: WordDefinition, mutation: CardMutation): Promise<boolean> {
+        return withVocabularyWrite(wordDef.source, () => this.mutateUnlocked(wordDef, mutation));
+    }
+    private async mutateUnlocked(wordDef: WordDefinition, mutation: CardMutation): Promise<boolean> {
         const source = wordDef.source;
         const cardId = wordDef.card?.id || wordDef.nodeId;
         if (!source.endsWith('.hiwords') || !cardId) return false;
 
-        const openEditor = this.plugin.app.workspace.getLeavesOfType('hi-words-file-editor')
+        const editors = this.plugin.app.workspace.getLeavesOfType('hi-words-file-editor')
             .map(leaf => leaf.view as unknown as OpenHiWordsEditor)
-            .find(view => view.file?.path === source && typeof view.mutateHiWordsCard === 'function');
+            .filter(view => view.file?.path === source);
+        if (editors.length > 1) throw Error('Close duplicate editors for this vocabulary before saving.');
+        const openEditor = editors.find(view => typeof view.mutateHiWordsCard === 'function');
 
         let changedCard: HiWordsCard | null = null;
         if (openEditor?.mutateHiWordsCard) {

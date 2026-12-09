@@ -1,3 +1,5 @@
+import type { FavoriteBookmark } from '../lexical/bookmarks';
+import type { LexicalFieldPolicy } from '../lexical/field-catalog';
 // 使用 Obsidian 官方 Canvas 类型
 import type { AllCanvasNodeData, CanvasData as ObsidianCanvasData } from 'obsidian/canvas';
 import type { HiWordsCard, HiWordsCardKind, HiWordsFieldDefinition, HiWordsSentence } from '../schema/hiwords';
@@ -74,6 +76,10 @@ export interface WordDefinition {
     savedSentences?: HiWordsSentence[]; // Canvas 节点中的受控 Sentences 分区
     canvasNodeType?: 'text' | 'file';
     userNote?: string;
+    favorite?: boolean;
+    bookmarkOnly?: boolean;
+    readingSelectedText?: string;
+    lexicalFields?: LexicalFieldPolicy;
     userNoteSource?: {
         source: string;
         nodeId: string;
@@ -139,8 +145,12 @@ export interface StudyProgressItem {
 // 插件设置
 export interface HiWordsSettings {
     vocabularyBooks: VocabularyBook[];
+    favorites?: FavoriteBookmark[];
+    favoritesMigrationVersion?: number;
     /** Vault-relative offline dictionary path; never a highlighting source. */
     hidictPath: string;
+    mdxFolder: string;
+    mdxPath: string;
     studyProgress?: Record<string, StudyProgressItem>;
     masteredMigrationVersion?: number;
     showDefinitionOnHover: boolean;

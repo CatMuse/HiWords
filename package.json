@@ -17,6 +17,7 @@
 		"@typescript-eslint/eslint-plugin": "5.29.0",
 		"@typescript-eslint/parser": "5.29.0",
 		"esbuild": "^0.25.8",
+		"linkedom": "^0.18.15",
 		"obsidian": "^1.13.1",
 		"tslib": "2.4.0",
 		"typescript": "4.7.4"

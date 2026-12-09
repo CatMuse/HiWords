@@ -1,0 +1,1126 @@
+{
+  "schema": "hiwords",
+  "schemaVersion": 3,
+  "id": "unified-vocabulary-examples",
+  "title": "Unified vocabulary examples",
+  "cardKind": "language.word",
+  "cardKindVersion": 1,
+  "purpose": "vocabulary",
+  "dictionary": {
+    "id": "open-learner-dict",
+    "name": "open-learner-dict",
+    "version": "1.0.0",
+    "license": "CC BY-SA 4.0"
+  },
+  "cards": [
+    {
+      "id": "dict:open-learner-dict:w000575",
+      "title": "record",
+      "data": {
+        "identity": {
+          "dictionaryId": "open-learner-dict",
+          "entryId": "w000575",
+          "version": "1.0.0"
+        },
+        "language": "en",
+        "translationLanguage": "zh-CN",
+        "itemType": "word",
+        "cefr": "A2",
+        "cefrEstimated": true,
+        "syllables": "rec·ord",
+        "stress": [
+          0,
+          1
+        ],
+        "examTags": [
+          "zk",
+          "gk",
+          "cet4",
+          "cet6",
+          "ky"
+        ],
+        "phonetics": {
+          "us": "ˈrɛkɚd",
+          "uk": "ˈrekɔːd",
+          "sourceIds": [
+            "open-learner-dict"
+          ]
+        },
+        "meanings": [
+          {
+            "id": "w000575.1",
+            "upstreamId": "w000575.1",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "记录, 记载",
+            "definition": "written information kept about something",
+            "grammar": [
+              "C"
+            ],
+            "phonetics": {
+              "us": "ˈrɛkɚd",
+              "uk": "ˈrekɔːd",
+              "sourceIds": [
+                "open-learner-dict"
+              ]
+            },
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575.2",
+            "upstreamId": "w000575.2",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "最高纪录, 纪录",
+            "definition": "the best result ever achieved",
+            "grammar": [
+              "C"
+            ],
+            "phonetics": {
+              "us": "ˈrɛkɚd",
+              "uk": "ˈrekɔːd",
+              "sourceIds": [
+                "open-learner-dict"
+              ]
+            },
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575.3",
+            "upstreamId": "w000575.3",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "唱片, 专辑",
+            "definition": "a disc or album of music",
+            "grammar": [
+              "C"
+            ],
+            "phonetics": {
+              "us": "ˈrɛkɚd",
+              "uk": "ˈrekɔːd",
+              "sourceIds": [
+                "open-learner-dict"
+              ]
+            },
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575.4",
+            "upstreamId": "w000575.4",
+            "partsOfSpeech": [
+              "verb"
+            ],
+            "sourceLabels": [
+              "v."
+            ],
+            "translation": "记录, 记载",
+            "definition": "to write down information to keep",
+            "grammar": [
+              "vt."
+            ],
+            "phonetics": {
+              "us": "rɪˈkɔrd",
+              "uk": "rɪˈkɔːd",
+              "sourceIds": [
+                "open-learner-dict"
+              ]
+            },
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575.5",
+            "upstreamId": "w000575.5",
+            "partsOfSpeech": [
+              "verb"
+            ],
+            "sourceLabels": [
+              "v."
+            ],
+            "translation": "录音, 录像",
+            "definition": "to store sound or pictures",
+            "grammar": [
+              "vt."
+            ],
+            "phonetics": {
+              "us": "rɪˈkɔrd",
+              "uk": "rɪˈkɔːd",
+              "sourceIds": [
+                "open-learner-dict"
+              ]
+            },
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "examples": [
+          {
+            "id": "w000575:example:0:0",
+            "text": "The hospital keeps a record of every patient.",
+            "translation": "医院为每位病人都保存记录。",
+            "meaningId": "w000575.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:0:1",
+            "text": "The club keeps a record of who borrows each bike.",
+            "translation": "俱乐部会记录每辆自行车是由谁借走的。",
+            "meaningId": "w000575.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:1:0",
+            "text": "She broke the world record.",
+            "translation": "她打破了世界纪录。",
+            "meaningId": "w000575.2",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:1:1",
+            "text": "That jump set a new school record.",
+            "translation": "那一跳创下了新的校纪录。",
+            "meaningId": "w000575.2",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:2:0",
+            "text": "My dad still listens to his old records.",
+            "translation": "我爸爸还在听他的老唱片。",
+            "meaningId": "w000575.3",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:2:1",
+            "text": "She found a jazz record in a box at the market.",
+            "translation": "她在集市上的一个箱子里找到了一张爵士唱片。",
+            "meaningId": "w000575.3",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:3:0",
+            "text": "Record the results in your notebook.",
+            "translation": "把结果记在你的笔记本上。",
+            "meaningId": "w000575.4",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:3:1",
+            "text": "The teacher recorded each student's mark in a spreadsheet.",
+            "translation": "老师在电子表格里记下了每个学生的成绩。",
+            "meaningId": "w000575.4",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:4:0",
+            "text": "The band is recording a new album.",
+            "translation": "这个乐队正在录制一张新专辑。",
+            "meaningId": "w000575.5",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:example:4:1",
+            "text": "I recorded the concert on my phone so my sister could listen later.",
+            "translation": "我用手机录下了音乐会，方便姐姐之后听。",
+            "meaningId": "w000575.5",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "forms": [
+          {
+            "text": "records",
+            "types": [
+              "plural",
+              "thirdPersonSingular"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "text": "recorded",
+            "types": [
+              "pastParticiple",
+              "past"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "text": "recording",
+            "types": [
+              "presentParticiple"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "derivedWords": [
+          {
+            "text": "recorder",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "text": "recording",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "relations": [
+          {
+            "type": "synonym",
+            "target": "file",
+            "meaningId": "w000575.1"
+          },
+          {
+            "type": "synonym",
+            "target": "document",
+            "meaningId": "w000575.1"
+          },
+          {
+            "type": "synonym",
+            "target": "album",
+            "meaningId": "w000575.3"
+          },
+          {
+            "type": "synonym",
+            "target": "disc",
+            "meaningId": "w000575.3"
+          },
+          {
+            "type": "synonym",
+            "target": "note",
+            "meaningId": "w000575.4"
+          },
+          {
+            "type": "synonym",
+            "target": "write down",
+            "meaningId": "w000575.4"
+          },
+          {
+            "type": "synonym",
+            "target": "tape",
+            "meaningId": "w000575.5"
+          },
+          {
+            "type": "synonym",
+            "target": "film",
+            "meaningId": "w000575.5"
+          }
+        ],
+        "tip": "record 当名词表示记录时，重音常在第一音节；当动词表示录制时，重音通常在第二音节。比较 a record of the call 与 record the call。",
+        "phrases": [
+          {
+            "id": "w000575:phrase:0",
+            "text": "keep a record",
+            "type": "collocation",
+            "translation": "做记录",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:phrase:1",
+            "text": "record player",
+            "type": "phrase",
+            "translation": "唱机",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000575:phrase:2",
+            "text": "record breaker",
+            "type": "phrase",
+            "translation": "打破纪录者",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "frequency": {
+          "source": "open-learner-dict.rank",
+          "rank": 502,
+          "zipf": 5.21
+        },
+        "sources": [
+          {
+            "id": "open-learner-dict",
+            "type": "dictionary",
+            "name": "open-learner-dict",
+            "version": "1.0.0",
+            "license": "CC BY-SA 4.0",
+            "url": "https://github.com/greypapl/open-learner-dict"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dict:open-learner-dict:w000426",
+      "title": "data",
+      "data": {
+        "identity": {
+          "dictionaryId": "open-learner-dict",
+          "entryId": "w000426",
+          "version": "1.0.0"
+        },
+        "language": "en",
+        "translationLanguage": "zh-CN",
+        "itemType": "word",
+        "cefr": "B1",
+        "cefrEstimated": true,
+        "syllables": "da·ta",
+        "stress": [
+          1,
+          0
+        ],
+        "examTags": [
+          "gk",
+          "cet4",
+          "ky"
+        ],
+        "phonetics": {
+          "us": "ˈdeɪtə",
+          "uk": "ˈdeɪtə",
+          "sourceIds": [
+            "open-learner-dict"
+          ]
+        },
+        "meanings": [
+          {
+            "id": "w000426.1",
+            "upstreamId": "w000426.1",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "数据, 资料, 信息",
+            "definition": "facts or numbers collected for study",
+            "grammar": [
+              "U"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "examples": [
+          {
+            "id": "w000426:example:0:0",
+            "text": "We collected data from two hundred students.",
+            "translation": "我们从两百名学生那里收集了数据。",
+            "meaningId": "w000426.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:example:0:1",
+            "text": "The data showed that more people took the bus on rainy days.",
+            "translation": "数据显示，下雨天坐公交的人更多。",
+            "meaningId": "w000426.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "derivedWords": [
+          {
+            "text": "database",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "text": "datum",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "relations": [
+          {
+            "type": "synonym",
+            "target": "information",
+            "meaningId": "w000426.1"
+          }
+        ],
+        "tip": "日常可把 data 当不可数集合，如 The data is ready；有些学术写作把它当复数，如 The data are consistent. 同篇文稿里保持一致。",
+        "phrases": [
+          {
+            "id": "w000426:phrase:0",
+            "text": "raw data",
+            "type": "collocation",
+            "translation": "原始数据",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:phrase:1",
+            "text": "analyze data",
+            "type": "collocation",
+            "translation": "分析数据",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:phrase:2",
+            "text": "collect data",
+            "type": "collocation",
+            "translation": "收集数据",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:phrase:3",
+            "text": "personal data",
+            "type": "collocation",
+            "translation": "个人数据",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:phrase:4",
+            "text": "data entry",
+            "type": "phrase",
+            "translation": "数据录入",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:phrase:5",
+            "text": "data protection",
+            "type": "phrase",
+            "translation": "数据保护",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:phrase:6",
+            "text": "data centre",
+            "type": "phrase",
+            "translation": "数据中心",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w000426:phrase:7",
+            "text": "data mining",
+            "type": "phrase",
+            "translation": "数据挖掘",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "frequency": {
+          "source": "open-learner-dict.rank",
+          "rank": 370,
+          "zipf": 5.34
+        },
+        "sources": [
+          {
+            "id": "open-learner-dict",
+            "type": "dictionary",
+            "name": "open-learner-dict",
+            "version": "1.0.0",
+            "license": "CC BY-SA 4.0",
+            "url": "https://github.com/greypapl/open-learner-dict"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dict:open-learner-dict:w001871",
+      "title": "appeal",
+      "data": {
+        "identity": {
+          "dictionaryId": "open-learner-dict",
+          "entryId": "w001871",
+          "version": "1.0.0"
+        },
+        "language": "en",
+        "translationLanguage": "zh-CN",
+        "itemType": "word",
+        "cefr": "B1",
+        "cefrEstimated": true,
+        "syllables": "ap·peal",
+        "stress": [
+          0,
+          1
+        ],
+        "examTags": [
+          "gk",
+          "cet4",
+          "cet6",
+          "ky"
+        ],
+        "phonetics": {
+          "us": "əˈpil",
+          "uk": "əˈpiːl",
+          "sourceIds": [
+            "open-learner-dict"
+          ]
+        },
+        "meanings": [
+          {
+            "id": "w001871.1",
+            "upstreamId": "w001871.1",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "呼吁, 恳求",
+            "definition": "an urgent request for help or money",
+            "grammar": [
+              "C"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871.2",
+            "upstreamId": "w001871.2",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "吸引力, 魅力",
+            "definition": "a quality that makes something attractive",
+            "grammar": [
+              "U"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871.3",
+            "upstreamId": "w001871.3",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "上诉, 申诉",
+            "definition": "a request for a court to change a decision",
+            "grammar": [
+              "C"
+            ],
+            "domains": [
+              "法律"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871.4",
+            "upstreamId": "w001871.4",
+            "partsOfSpeech": [
+              "verb"
+            ],
+            "sourceLabels": [
+              "v."
+            ],
+            "translation": "呼吁, 恳求",
+            "definition": "to make an urgent request",
+            "grammar": [
+              "vi."
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871.5",
+            "upstreamId": "w001871.5",
+            "partsOfSpeech": [
+              "verb"
+            ],
+            "sourceLabels": [
+              "v."
+            ],
+            "translation": "吸引, 有吸引力",
+            "definition": "to be attractive or interesting to someone",
+            "grammar": [
+              "vi."
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871.6",
+            "upstreamId": "w001871.6",
+            "partsOfSpeech": [
+              "verb"
+            ],
+            "sourceLabels": [
+              "v."
+            ],
+            "translation": "上诉, 申诉",
+            "definition": "to ask a higher court to change a decision",
+            "grammar": [
+              "vt.,vi."
+            ],
+            "domains": [
+              "法律"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "examples": [
+          {
+            "id": "w001871:example:0:0",
+            "text": "The charity made an appeal for clothes.",
+            "translation": "这家慈善机构呼吁捐赠衣物。",
+            "meaningId": "w001871.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:0:1",
+            "text": "The shelter launched an appeal for blankets before winter.",
+            "translation": "入冬前，收容所发起了毯子募捐活动。",
+            "meaningId": "w001871.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:1:0",
+            "text": "I don't understand the appeal of this game.",
+            "translation": "我不明白这个游戏有什么吸引力。",
+            "meaningId": "w001871.2",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:1:1",
+            "text": "Part of the town's appeal is that you can walk everywhere.",
+            "translation": "小镇迷人的一点是去哪儿都能步行。",
+            "meaningId": "w001871.2",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:2:0",
+            "text": "He lost his appeal against the decision.",
+            "translation": "他针对这项判决的上诉被驳回了。",
+            "meaningId": "w001871.3",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:2:1",
+            "text": "The court dismissed his appeal on Friday.",
+            "translation": "法院星期五驳回了他的上诉。",
+            "meaningId": "w001871.3",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:3:0",
+            "text": "The police appealed for witnesses to come forward.",
+            "translation": "警方呼吁目击者站出来。",
+            "meaningId": "w001871.4",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:3:1",
+            "text": "The library appealed to residents to help save the old building.",
+            "translation": "图书馆呼吁居民帮忙保住这栋老建筑。",
+            "meaningId": "w001871.4",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:4:0",
+            "text": "The idea of a beach holiday doesn't appeal to me.",
+            "translation": "去海边度假这个主意对我没有吸引力。",
+            "meaningId": "w001871.5",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:4:1",
+            "text": "The shorter trip appeals to me because we can do it in a day.",
+            "translation": "我更喜欢行程短一点的方案，因为一天就能走完。",
+            "meaningId": "w001871.5",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:5:0",
+            "text": "She plans to appeal against the court's decision.",
+            "translation": "她打算对法院的判决提起上诉。",
+            "meaningId": "w001871.6",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:example:5:1",
+            "text": "Her lawyer said she would appeal the ruling.",
+            "translation": "她的律师说，她会就这项裁决提出上诉。",
+            "meaningId": "w001871.6",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "forms": [
+          {
+            "text": "appeals",
+            "types": [
+              "plural",
+              "thirdPersonSingular"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "text": "appealed",
+            "types": [
+              "past",
+              "pastParticiple"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "text": "appealing",
+            "types": [
+              "presentParticiple"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "derivedWords": [
+          {
+            "text": "appealing",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "relations": [
+          {
+            "type": "synonym",
+            "target": "request",
+            "meaningId": "w001871.1"
+          },
+          {
+            "type": "synonym",
+            "target": "plea",
+            "meaningId": "w001871.1"
+          },
+          {
+            "type": "synonym",
+            "target": "call",
+            "meaningId": "w001871.1"
+          },
+          {
+            "type": "synonym",
+            "target": "attraction",
+            "meaningId": "w001871.2"
+          },
+          {
+            "type": "synonym",
+            "target": "charm",
+            "meaningId": "w001871.2"
+          },
+          {
+            "type": "synonym",
+            "target": "plead",
+            "meaningId": "w001871.4"
+          },
+          {
+            "type": "synonym",
+            "target": "beg",
+            "meaningId": "w001871.4"
+          },
+          {
+            "type": "synonym",
+            "target": "call",
+            "meaningId": "w001871.4"
+          },
+          {
+            "type": "synonym",
+            "target": "attract",
+            "meaningId": "w001871.5"
+          },
+          {
+            "type": "synonym",
+            "target": "interest",
+            "meaningId": "w001871.5"
+          }
+        ],
+        "tip": "The idea appeals to me 表示这个点子吸引我。appeal for help 则表示呼吁援助。",
+        "phrases": [
+          {
+            "id": "w001871:phrase:0",
+            "text": "appeal to sb",
+            "type": "collocation",
+            "translation": "吸引某人",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:phrase:1",
+            "text": "make an appeal",
+            "type": "collocation",
+            "translation": "发出呼吁",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:phrase:2",
+            "text": "lodge an appeal",
+            "type": "collocation",
+            "translation": "提出上诉",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:phrase:3",
+            "text": "widespread appeal",
+            "type": "collocation",
+            "translation": "广泛吸引力",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:phrase:4",
+            "text": "appeal against sth",
+            "type": "collocation",
+            "translation": "对…提出上诉",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001871:phrase:5",
+            "text": "appeal to",
+            "type": "phrase",
+            "translation": "吸引",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "frequency": {
+          "source": "open-learner-dict.rank",
+          "rank": 1603,
+          "zipf": 4.67
+        },
+        "sources": [
+          {
+            "id": "open-learner-dict",
+            "type": "dictionary",
+            "name": "open-learner-dict",
+            "version": "1.0.0",
+            "license": "CC BY-SA 4.0",
+            "url": "https://github.com/greypapl/open-learner-dict"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dict:open-learner-dict:w001592",
+      "title": "software",
+      "data": {
+        "identity": {
+          "dictionaryId": "open-learner-dict",
+          "entryId": "w001592",
+          "version": "1.0.0"
+        },
+        "language": "en",
+        "translationLanguage": "zh-CN",
+        "itemType": "word",
+        "cefr": "A2",
+        "cefrEstimated": true,
+        "syllables": "soft·ware",
+        "stress": [
+          1,
+          2
+        ],
+        "examTags": [
+          "gk",
+          "cet4",
+          "cet6",
+          "ky"
+        ],
+        "phonetics": {
+          "us": "ˈsɔfˌtwɛr",
+          "uk": "ˈsɒftweə",
+          "sourceIds": [
+            "open-learner-dict"
+          ]
+        },
+        "meanings": [
+          {
+            "id": "w001592.1",
+            "upstreamId": "w001592.1",
+            "partsOfSpeech": [
+              "noun"
+            ],
+            "sourceLabels": [
+              "n."
+            ],
+            "translation": "软件, 软件程序",
+            "definition": "programs used by a computer",
+            "grammar": [
+              "U"
+            ],
+            "domains": [
+              "计算机"
+            ],
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "examples": [
+          {
+            "id": "w001592:example:0:0",
+            "text": "You need to install new software on your computer.",
+            "translation": "你需要在电脑上安装新软件。",
+            "meaningId": "w001592.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          },
+          {
+            "id": "w001592:example:0:1",
+            "text": "We use the same software to edit both photos and videos.",
+            "translation": "我们用同一款软件编辑照片和视频。",
+            "meaningId": "w001592.1",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "relations": [
+          {
+            "type": "synonym",
+            "target": "program",
+            "meaningId": "w001592.1"
+          },
+          {
+            "type": "antonym",
+            "target": "hardware",
+            "meaningId": "w001592.1"
+          }
+        ],
+        "tip": "software 通常不可数。说一个软件可用 a program、an app 或 a piece of software。",
+        "phrases": [
+          {
+            "id": "w001592:phrase:0",
+            "text": "software engineering",
+            "type": "phrase",
+            "translation": "软件工程",
+            "sourceIds": [
+              "open-learner-dict"
+            ]
+          }
+        ],
+        "frequency": {
+          "source": "open-learner-dict.rank",
+          "rank": 1361,
+          "zipf": 4.77
+        },
+        "sources": [
+          {
+            "id": "open-learner-dict",
+            "type": "dictionary",
+            "name": "open-learner-dict",
+            "version": "1.0.0",
+            "license": "CC BY-SA 4.0",
+            "url": "https://github.com/greypapl/open-learner-dict"
+          }
+        ]
+      }
+    }
+  ]
+}

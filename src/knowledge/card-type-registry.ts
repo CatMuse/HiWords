@@ -74,7 +74,11 @@ export function getOrderedCardDisplaySections(
     fields: HiWordsFieldDefinition[] = []
 ): CardDisplaySectionDefinition[] {
     const sections = [...cardTypeRegistry.get(kind).displaySections];
-    const dynamicSections = fields.map(field => dynamicFieldSection(field));
+    const dynamicSections = fields.map(field => ({
+        ...dynamicFieldSection(field),
+        // Word previews prioritize meanings; imported metadata remains available in details.
+        previewByDefault: kind !== WORD_CARD_KIND && Boolean(field.previewByDefault),
+    }));
     const commonSectionIndex = sections.findIndex(section => section.id === 'note' || section.id === 'images' || section.id === 'custom');
     sections.splice(commonSectionIndex < 0 ? sections.length : commonSectionIndex, 0, ...dynamicSections);
     if (!moduleOrder?.length) return sections;
@@ -100,12 +104,10 @@ cardTypeRegistry.register({
         editorModule('meanings', dictText('definition'), 'Definitions and translations'),
         editorModule('examples', dictText('example'), 'Saved examples for this word'),
         editorModule('phrases', dictText('collocations'), 'Phrases and common expressions'),
-        editorModule('forms', 'Word forms', 'Plural, tense and comparative forms'),
-        editorModule('usage', dictText('usage'), 'Patterns, register and common mistakes'),
-        editorModule('morphology', 'Morphology', 'Roots, affixes and word structure'),
-        editorModule('derivedWords', 'Derived words', 'Related words built from this word'),
-        editorModule('relations', 'Related words', 'Synonyms, antonyms and confusables'),
-        editorModule('memory', 'Memory', 'Notes and memory cues'),
+        editorModule('forms', dictText('forms'), 'Plural, tense and comparative forms'),
+        editorModule('usage', dictText('usage'), 'Usage tips and explanatory notes'),
+        editorModule('derivedWords', dictText('wordFamily'), 'Related words built from this word'),
+        editorModule('relations', dictText('relatedWords'), 'Synonyms, antonyms and confusables'),
         editorModule('frequency', dictText('frequency'), 'Frequency supplied by the dictionary'),
         editorModule('sources', dictText('sources'), 'Dictionary and AI content sources'),
         editorModule('note', 'My note', 'Your personal note for this word'),
@@ -116,12 +118,10 @@ cardTypeRegistry.register({
         section('definitions', 'meanings', dictText('definition'), card => isWordCard(card, WORD_CARD_KIND) && card.data.meanings.some(item => item.translation?.trim() || item.definition?.trim()), true),
         section('examples', 'examples', dictText('example'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.examples?.some(item => item.text.trim()))),
         section('phrases', 'phrases', dictText('collocations'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.phrases?.some(item => item.text.trim()))),
-        section('forms', 'forms', 'Word forms', card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.forms?.some(item => item.text.trim()))),
-        section('usage', 'usage', dictText('usage'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.usage && Object.values(card.data.usage).some(hasValue))),
-        section('morphology', 'morphology', 'Morphology', card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.morphology && Object.values(card.data.morphology).some(hasValue))),
-        section('derivedWords', 'derivedWords', 'Derived words', card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.derivedWords?.some(item => item.text.trim()))),
-        section('relations', 'relations', 'Related words', card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.relations?.some(item => item.target.trim()))),
-        section('memory', 'memory', 'Memory', card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.memory?.some(item => item.text.trim()))),
+        section('forms', 'forms', dictText('forms'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.forms?.some(item => item.text.trim()))),
+        section('usage', 'usage', dictText('usage'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.tip?.trim() || card.data.usageNote?.trim())),
+        section('derivedWords', 'derivedWords', dictText('wordFamily'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.derivedWords?.some(item => item.text.trim()))),
+        section('relations', 'relations', dictText('relatedWords'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.relations?.some(item => item.target.trim()))),
         section('frequency', 'frequency', dictText('frequency'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.frequency)),
         section('sources', 'sources', dictText('sources'), card => isWordCard(card, WORD_CARD_KIND) && Boolean(card.data.sources?.length)),
         commonSection('note', 'note', 'My note', card => Boolean(card.note?.text.trim())),
@@ -131,7 +131,7 @@ cardTypeRegistry.register({
     capabilities: { pronounceable: true, studyable: true, aiGeneratable: true },
     createCard: createEmptyWordCard,
     getSummary: card => isWordCard(card, WORD_CARD_KIND) ? card.data.meanings[0]?.translation || card.data.meanings[0]?.definition || '' : '',
-    getSearchText: card => isWordCard(card, WORD_CARD_KIND) ? card.data.meanings.flatMap(item => [...item.partsOfSpeech, item.translation || "", item.definition || ""]) : [],
+    getSearchText: card => isWordCard(card, WORD_CARD_KIND) ? [...card.data.meanings.flatMap(item => [...item.partsOfSpeech, item.translation || "", item.definition || ""]), card.data.tip || "", card.data.usageNote || "", card.data.cefr || "", card.data.topic || ""] : [],
 });
 
 cardTypeRegistry.register({

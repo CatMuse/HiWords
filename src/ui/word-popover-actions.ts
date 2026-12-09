@@ -1,3 +1,6 @@
+import { favoriteEntryOf } from '../lexical/bookmarks';
+import { dictText } from '../dictionary/text';
+import { openReadingSource } from '../services/reading-source';
 import { Notice, setIcon } from 'obsidian';
 import type HiWordsPlugin from '../../main';
 import { t } from '../i18n';
@@ -82,7 +85,7 @@ export class WordPopoverActions {
                         void this.renderVaultContexts(
                             options.contentEl,
                             options.wordDef,
-                            options.contextQuery || options.wordDef.word,
+                            options.wordDef.favorite ? options.wordDef.word : options.contextQuery || options.wordDef.word,
                             options.sourcePath,
                             restoreMainView,
                             options.onClose
@@ -92,6 +95,12 @@ export class WordPopoverActions {
             },
         ];
 
+        if (options.wordDef.bookmarkOnly) {
+            items.splice(1);
+            items.push({ key: 'add-to-vocabulary', label: dictText('addToVocabulary'), icon: 'book-plus', run: () => {
+                options.onClose(); this.plugin.addOrEditWord(options.wordDef.word, options.currentSentence, options.wordDef.definition, favoriteEntryOf(options.wordDef));
+            } });
+        }
         for (const item of items) {
             const button = actions.createEl('button', {
                 cls: 'hi-words-tooltip-action',
@@ -155,7 +164,10 @@ export class WordPopoverActions {
             const body = item.createDiv({ cls: 'hi-words-tooltip-saveable-body' });
             this.renderHighlightedSentence(body, example.text, wordDef.word);
             if (example.translation) body.createDiv({ text: example.translation, cls: 'hi-words-tooltip-context-translation' });
-            if (example.source) body.createDiv({ text: example.source, cls: 'hi-words-tooltip-context-source' });
+            if (example.source) {
+                const source = body.createEl('button', { text: example.source, cls: 'hi-words-tooltip-context-source' });
+                source.onclick = () => { void openReadingSource(this.plugin.app, example.source!, example.text).catch(error => new Notice(String(error))); };
+            }
             if (this.mutationService.canSaveSentences(wordDef)) {
                 const saved = this.mutationService.isSentenceSaved(wordDef, example.text);
                 const save = this.createSentenceToggle(item, saved);
@@ -183,7 +195,8 @@ export class WordPopoverActions {
     private renderNote(contentEl: HTMLElement, wordDef: WordDefinition, onBack: () => void): void {
         this.cancel();
         this.prepareSubview(contentEl);
-        this.renderSubviewHeader(contentEl, this.localized('popover.note_title', 'Note'));
+        const header = this.renderSubviewHeader(contentEl, this.localized('popover.note_title', 'Note'));
+        const headerActions = header.createDiv({ cls: 'hi-words-tooltip-note-header-actions' });
 
         const form = contentEl.createDiv({ cls: 'hi-words-tooltip-note-form' });
         const noteLabelId = 'hi-words-tooltip-note-input-label';
@@ -211,26 +224,29 @@ export class WordPopoverActions {
             });
             setIcon(remove, 'trash-2');
             remove.createSpan({ text: t('sidebar.delete_note') });
-            remove.addEventListener('click', () => void this.deleteNote(wordDef, buttons, status, onBack));
+            remove.addEventListener('click', () => void this.deleteNote(wordDef, contentEl, status, onBack));
         }
 
-        const cancel = buttons.createEl('button', {
-            cls: 'hi-words-tooltip-note-cancel',
-            text: t('modals.cancel_button'),
-            attr: { type: 'button' },
+        const cancel = headerActions.createEl('button', {
+            cls: 'clickable-icon hi-words-tooltip-note-cancel',
+            attr: { type: 'button', 'aria-label': t('modals.cancel_button'), title: t('modals.cancel_button') },
         });
+        setIcon(cancel, 'x');
         cancel.addEventListener('click', event => {
             event.preventDefault();
             event.stopPropagation();
             onBack();
         });
 
-        const save = buttons.createEl('button', {
-            cls: 'mod-cta hi-words-tooltip-note-save',
-            text: t('modals.save_button'),
-            attr: { type: 'button' },
+        const save = headerActions.createEl('button', {
+            cls: 'clickable-icon hi-words-tooltip-note-save',
+            attr: { type: 'button', 'aria-label': t('modals.save_button'), title: t('modals.save_button') },
         });
-        save.addEventListener('click', () => void this.saveNote(wordDef, textarea, buttons, status, onBack));
+        setIcon(save, 'check');
+        save.addEventListener('click', () => void this.saveNote(wordDef, textarea, contentEl, status, onBack));
+        textarea.addEventListener('keydown', event => {
+            if ((event.metaKey || event.ctrlKey) && event.key === 'Enter' && !save.disabled) { event.preventDefault(); save.click(); }
+        });
         window.setTimeout(() => textarea.focus(), 0);
     }
 
@@ -489,10 +505,10 @@ export class WordPopoverActions {
         setIcon(button, saved ? 'bookmark-check' : 'bookmark');
     }
 
-    private renderSubviewHeader(contentEl: HTMLElement, title: string, onBack?: () => void): void {
+    private renderSubviewHeader(contentEl: HTMLElement, title: string, onBack?: () => void): HTMLElement {
         const header = contentEl.createDiv({ cls: 'hi-words-tooltip-subview-header' });
         header.createDiv({ text: title, cls: 'hi-words-tooltip-subview-title' });
-        if (!onBack) return;
+        if (!onBack) return header;
 
         const back = header.createEl('button', {
             cls: 'clickable-icon hi-words-tooltip-subview-back',
@@ -508,6 +524,7 @@ export class WordPopoverActions {
             event.stopPropagation();
             onBack();
         });
+        return header;
     }
 
     private renderHighlightedSentence(container: HTMLElement, sentence: string, word: string): void {

@@ -1,3 +1,4 @@
+import { lexicalContentOf } from '../lexical/types';
 import { compactLexicalValue } from '../lexical/ai-content';
 import {
     HIWORDS_SCHEMA,
@@ -16,6 +17,7 @@ import {
     PERSON_CARD_KIND,
     WORD_CARD_KIND,
     isHiWordsPack,
+    isWordCard,
     validateHiWordsPack,
 } from '../schema/hiwords';
 
@@ -113,7 +115,7 @@ export function createEmptyMeaning(cardId: string): HiWordsMeaning {
 }
 
 export function serializeHiWordsPack(pack: HiWordsPack): string {
-    return `${JSON.stringify({ ...pack, cards: pack.cards.map(card => pack.cardKind === WORD_CARD_KIND ? { ...card, data: compactLexicalValue(card.data) } : card) }, null, 2)}\n`;
+    return `${JSON.stringify({ ...pack, cards: pack.cards.map(card => isWordCard(card, pack.cardKind) ? { ...card, data: compactLexicalValue(lexicalContentOf(card.data)) } : card) }, null, 2)}\n`;
 }
 
 export function createStableId(prefix: string): string {

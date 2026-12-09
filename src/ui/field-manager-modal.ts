@@ -1,3 +1,6 @@
+import { LEXICAL_FIELDS, LexicalFieldPolicy } from '../lexical/field-catalog';
+import { renderLexicalFieldSettings } from './lexical-editor/field-settings';
+import { editorText as tr } from '../editor/word-editor-layout';
 import { Modal, Notice, setIcon } from 'obsidian';
 import type HiWordsPlugin from '../../main';
 import { createStableId } from '../editor/hiwords-document';
@@ -23,6 +26,7 @@ export class FieldManagerModal extends Modal {
         private readonly onSave: (fields: HiWordsFieldDefinition[]) => void,
         private readonly reservedLabels: string[] = [],
         private readonly populatedFieldIds: ReadonlySet<string> = new Set(),
+        private readonly lexical?: { policy: LexicalFieldPolicy; save: (policy: LexicalFieldPolicy) => void },
     ) {
         super(plugin.app);
         this.fields = JSON.parse(JSON.stringify(fields)) as HiWordsFieldDefinition[];
@@ -30,7 +34,7 @@ export class FieldManagerModal extends Modal {
 
     onOpen(): void {
         this.modalEl.addClass('hi-words-field-manager-shell');
-        this.setTitle('Manage fields');
+        this.setTitle(this.lexical ? tr('Vocabulary fields', '词条字段设置') : 'Manage fields');
         this.render();
     }
 
@@ -42,18 +46,21 @@ export class FieldManagerModal extends Modal {
         const copy = intro.createDiv({ cls: 'hi-words-field-manager-copy' });
         copy.createDiv({
             cls: 'setting-item-description',
-            text: 'Fields define the form shared by every card in this file. Removing a field hides it while preserving existing card values.',
+            text: this.lexical ? tr('Configure the vocabulary editor, reading content and AI permissions together.', '统一设置词条编辑、阅读内容和 AI 权限。') : 'Fields define the form shared by every card in this file. Removing a field hides it while preserving existing card values.',
         });
-        const add = intro.createEl('button', { text: 'Add field', cls: 'mod-cta hi-words-field-manager-add' });
+        const add = intro.createEl('button', { text: this.lexical ? tr('Add custom field', '添加自定义字段') : 'Add field', cls: 'mod-cta hi-words-field-manager-add' });
         add.onclick = () => this.addField();
 
-        const list = this.contentEl.createDiv({ cls: 'hi-words-field-manager-list' });
+        const body = this.contentEl.createDiv({ cls: 'hi-words-field-manager-body' });
+        if (this.lexical) renderLexicalFieldSettings(body, this.lexical.policy);
+        if (this.lexical) body.createEl('h3', { text: tr('Custom fields', '自定义字段') });
+        const list = body.createDiv({ cls: 'hi-words-field-manager-list' });
         if (!this.fields.length) {
             const empty = list.createDiv({ cls: 'hi-words-field-manager-empty' });
             const emptyIcon = empty.createDiv({ cls: 'hi-words-field-manager-empty-icon' });
             setIcon(emptyIcon, 'list-plus');
-            empty.createEl('h3', { text: 'Create your first field' });
-            empty.createEl('p', { text: 'Add text, dates, numbers, images, checkboxes, lists, and other fields to build this card type.' });
+            empty.createEl('h3', { text: this.lexical ? tr('No custom fields', '暂无自定义字段') : 'Create your first field' });
+            empty.createEl('p', { text: this.lexical ? tr('The built-in vocabulary fields are ready to use. Add a custom field only when you need more information.', '内置词条字段已可直接使用，需要额外信息时再添加自定义字段。') : 'Add text, dates, numbers, images, checkboxes, lists, and other fields to build this card type.' });
             const emptyAdd = empty.createEl('button', { text: 'Add field', cls: 'mod-cta' });
             emptyAdd.onclick = () => this.addField();
         }
@@ -62,7 +69,7 @@ export class FieldManagerModal extends Modal {
         const footer = this.contentEl.createDiv({ cls: 'hi-words-field-manager-footer' });
         footer.createSpan({
             cls: 'hi-words-field-manager-count',
-            text: `${this.fields.length} ${this.fields.length === 1 ? 'field' : 'fields'}`,
+            text: this.lexical ? tr(`${LEXICAL_FIELDS.length} built-in · ${this.fields.length} custom`, `${LEXICAL_FIELDS.length} 个内置字段 · ${this.fields.length} 个自定义字段`) : `${this.fields.length} ${this.fields.length === 1 ? 'field' : 'fields'}`,
         });
         const actions = footer.createDiv({ cls: 'hi-words-field-manager-footer-actions' });
         const cancel = actions.createEl('button', { text: 'Cancel' });
@@ -97,6 +104,7 @@ export class FieldManagerModal extends Modal {
                 new Notice(`“${duplicate.label}” conflicts with another card section. Use a unique field label.`);
                 return;
             }
+            if (this.lexical) this.lexical.save(this.lexical.policy);
             this.onSave(normalized);
             this.close();
         };

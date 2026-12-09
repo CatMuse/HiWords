@@ -1,3 +1,4 @@
+import type { LexicalFieldPolicy } from '../lexical/field-catalog';
 import type HiWordsPlugin from '../../main';
 import { createStableId } from '../editor/hiwords-document';
 import { HiWordsCard, HiWordsCardKind, HiWordsConceptCard, HiWordsPersonCard, isPersonCard, isWordCard } from '../schema/hiwords';
@@ -35,9 +36,9 @@ Return ONLY valid JSON, without Markdown fences. Do not invent citations.
 }
 Use at most 6 principles, 5 examples, 5 misconceptions and 6 concept relations.`;
 
-export async function generateKnowledgeCardDraft(plugin: HiWordsPlugin, card: HiWordsCard, kind: HiWordsCardKind): Promise<HiWordsCard> {
+export async function generateKnowledgeCardDraft(plugin: HiWordsPlugin, card: HiWordsCard, kind: HiWordsCardKind, policy?: LexicalFieldPolicy): Promise<HiWordsCard> {
     if (isWordCard(card, kind)) {
-        const generated = await new HiWordsGenerationService(plugin).generate(card.title);
+        const generated = await new HiWordsGenerationService(plugin, policy).generate(card.title);
         return mergeGeneratedContent(card, generated);
     }
     const dictionary = new DictionaryService({

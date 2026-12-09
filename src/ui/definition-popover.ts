@@ -1,7 +1,11 @@
+import { favoriteEntryOf } from '../lexical/bookmarks';
+import { createFavoriteButton } from './favorite-button';
+import { renderLearningAIAction } from './learning-ai-action';
+import { lexicalDefinition } from '../lexical/types';
 import { createWordPopoverShell, positionWordPopover } from './word-popover-shell';
 import type { PopoverContext } from './popover-context';
 import type { WordDefinition } from '../utils/types';
-import { App, MarkdownRenderer, MarkdownView, Notice, setIcon, Component } from 'obsidian';
+import { App, MarkdownRenderer, MarkdownView, Notice, setIcon, Component, View } from 'obsidian';
 import { VocabularyManager, MasteredService } from '../core';
 import { playWordTTS } from '../utils';
 import { t } from '../i18n';
@@ -283,12 +287,20 @@ export class DefinitionPopover extends Component {
 
     private async createTooltip(target: HTMLElement, word: string, definition: string, suppliedDefinition?: WordDefinition, context?: PopoverContext) {
         this.removeTooltip();
+        const document = context?.document || target.ownerDocument;
+        if (!claimReadingPopover(document, this, 'hover', () => this.removeTooltip())) return;
+        this.previewDocument = document;
         const revision = this.renderRevision;
         this.externalContext = context;
         this.currentTargetEl = context ? null : target;
         const doc = context?.document || target.ownerDocument;
         const win = doc.defaultView!;
         const wordDef = suppliedDefinition || this.vocabularyManager?.getDefinition(word);
+        const readingView = this.app.workspace.getActiveViewOfType(View);
+        const readingFile = this.app.workspace.getActiveFile()?.path;
+        const isCurrentReading = context?.isCurrent || (() => target.isConnected
+            && this.app.workspace.getActiveViewOfType(View) === readingView
+            && this.app.workspace.getActiveFile()?.path === readingFile);
         const shell = createWordPopoverShell(doc, word, 'learning');
         const { root: tooltip, heading: headingEl } = shell;
         if (wordDef?.card) tooltip.classList.add('hi-words-tooltip-structured');
@@ -357,6 +369,10 @@ export class DefinitionPopover extends Component {
                 shell.bindPronunciation(phoneticEl);
             }
             metaEl?.remove();
+            if (wordDef.cardKind === 'language.word' && isWordCard(wordDef.card, wordDef.cardKind)) {
+                const forms = [...new Set((wordDef.card.data.forms || []).map(form => form.text.trim()).filter(Boolean))];
+                if (forms.length) contentEl.createDiv({ cls: 'hi-words-mdx-preview-forms', text: forms.join(' · '), attr: { title: forms.join(' · ') } });
+            }
         } else {
             const contentToRender = sections && sections.length > 0 && enableSectionTabs
                 ? sections[0].content
@@ -375,10 +391,9 @@ export class DefinitionPopover extends Component {
             if (detailDef && detailDef.source) {
                 // 已掌握按钮（添加到标题容器中）
                 if (this.masteredService && this.masteredService.isEnabled) {
-                    const buttonContainer = createDiv();
+                    const buttonContainer = doc.createElement('button');
+                    buttonContainer.type = 'button';
                     buttonContainer.className = 'hi-words-card-action hi-words-tooltip-title-mastered-button hi-words-mastered-toggle';
-                    buttonContainer.setAttribute('role', 'button');
-                    buttonContainer.setAttribute('tabindex', '0');
 
                     let mastered = !!detailDef.mastered;
                     let busy = false;
@@ -396,6 +411,7 @@ export class DefinitionPopover extends Component {
                         const masteredService = this.masteredService;
                         if (!masteredService) return;
                         busy = true;
+                        buttonContainer.disabled = true;
                         buttonContainer.setAttribute('aria-disabled', 'true');
                         try {
                             if (mastered) {
@@ -410,16 +426,11 @@ export class DefinitionPopover extends Component {
                             console.error('切换已掌握状态失败:', error);
                         } finally {
                             busy = false;
+                            buttonContainer.disabled = false;
                             buttonContainer.removeAttribute('aria-disabled');
                         }
                     };
                     buttonContainer.addEventListener('click', event => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                        void toggleMastered();
-                    });
-                    buttonContainer.addEventListener('keydown', event => {
-                        if (event.key !== 'Enter' && event.key !== ' ') return;
                         event.preventDefault();
                         event.stopPropagation();
                         void toggleMastered();
@@ -434,9 +445,26 @@ export class DefinitionPopover extends Component {
         }
 
         if (wordDef) {
+            const bookmarkEntry = favoriteEntryOf(wordDef);
+            if (bookmarkEntry) createFavoriteButton(this.plugin, bookmarkEntry, shell.actions, isCurrentReading);
             const occurrenceWord = target.textContent?.trim() || word;
             const currentSentence = context?.sentence ?? getPopoverTargetSentence(target, occurrenceWord);
             const sourcePath = context?.sourcePath ?? this.getTargetMarkdownPath(target);
+            renderLearningAIAction(shell.actions, {
+                definition: wordDef,
+                text: occurrenceWord,
+                context: {
+                    document: doc, owner: context?.owner, sentence: currentSentence,
+                    sourcePath,
+                    baseDefinition: wordDef.card && wordDef.cardKind && isWordCard(wordDef.card, wordDef.cardKind)
+                        ? lexicalDefinition(wordDef.card.data) : wordDef.definition,
+                    isCurrent: isCurrentReading,
+                    hostRect: context?.hostRect || (readingView?.containerEl
+                        ? () => readingView.containerEl.getBoundingClientRect() : undefined),
+                },
+                open: (text, detailContext) => this.plugin.selectionTranslatePopover.openAIExplanation(text, detailContext),
+                closePreview: () => this.removeTooltip(),
+            });
             this.popoverActions.render({
                 tooltip,
                 contentEl,
@@ -448,7 +476,7 @@ export class DefinitionPopover extends Component {
                     if (context && !context.isCurrent()) return;
                     this.removeTooltip();
                     if (context?.onOpenDetail) { context.onOpenDetail(); return; }
-                    void this.plugin.showWordInSidebar(wordDef, 'document').catch(error => {
+                    void this.plugin.showWordInSidebar(wordDef, 'document', isCurrentReading).catch(error => {
                         console.error('HiWords failed to open word details:', error);
                     });
                 },
@@ -471,13 +499,16 @@ export class DefinitionPopover extends Component {
         // 只有 mouseleave 时真正关闭（不会一闪一闪了）
         tooltip.addEventListener('mouseleave', (e) => {
             if (tooltip.hasClass('is-subview')) return;
-            this.removeTooltip();
+            window.clearTimeout(this.tooltipHideTimeout);
+            this.tooltipHideTimeout = window.setTimeout(() => this.removeTooltip(), 180);
         });
 
         this.activeTooltip = tooltip;
     }
 
     private removeTooltip() {
+        releaseReadingPopover(this.previewDocument, this);
+        this.previewDocument = undefined;
         this.renderRevision++;
         this.externalContext = undefined;
         if (this.externalListeners) { this.removeChild(this.externalListeners); this.externalListeners = undefined; }
@@ -495,6 +526,7 @@ export class DefinitionPopover extends Component {
         }
         this.currentTargetEl = null;
     }
+    private previewDocument?: Document;
 
     private getTargetMarkdownPath(target: HTMLElement): string {
         for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
@@ -514,3 +546,4 @@ export class DefinitionPopover extends Component {
         this.popoverActions.destroy();
     }
 }
+import { claimReadingPopover, releaseReadingPopover } from './reading-popover-session';

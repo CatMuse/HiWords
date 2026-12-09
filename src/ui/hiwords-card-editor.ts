@@ -1,3 +1,7 @@
+import { renderLexicalEditor } from "./lexical-editor";
+import type { LexicalFieldPolicy } from "../lexical/field-catalog";
+import { wordEditorModules } from '../editor/word-editor-layout';
+import { frequencyLevel, readingFrequency } from './word-card-metadata';
 import { dictText } from '../dictionary/text';
 import { renderHiWordsSources, renderHiWordsFrequency } from './hiwords-card-sections';
 import { FORM_TYPES, PartOfSpeech } from '../lexical/types';
@@ -14,8 +18,6 @@ import type {
     HiWordsDerivedWord,
     HiWordsForm,
     HiWordsImage,
-    HiWordsMemoryItem,
-    HiWordsMorphologyComponent,
     HiWordsPack,
     HiWordsPersonCard,
     HiWordsPersonRelation,
@@ -36,7 +38,7 @@ import {
 import { cardTypeRegistry } from '../knowledge';
 
 export type HiWordsEditorModule =
-    | 'frequency' | 'sources' | 'word' | 'meanings' | 'examples' | 'forms' | 'derivedWords' | 'morphology'
+    | 'pronunciation' | 'related' | 'personal' | 'classification' | 'frequency' | 'sources' | 'word' | 'meanings' | 'examples' | 'forms' | 'derivedWords' | 'morphology'
     | 'phrases' | 'usage' | 'relations' | 'memory' | 'identity' | 'biography'
     | 'timeline' | 'achievements' | 'works' | 'personRelations' | 'definition'
     | 'principles' | 'examples' | 'misconceptions' | 'prerequisites'
@@ -51,7 +53,8 @@ export interface CardEditorCallbacks {
     onDelete: () => void;
 }
 
-export function getHiWordsEditorModules(kind: HiWordsCardKind, fields: HiWordsFieldDefinition[] = []): HiWordsEditorModuleMeta[] {
+export function getHiWordsEditorModules(kind: HiWordsCardKind, fields: HiWordsFieldDefinition[] = [], policy: LexicalFieldPolicy = {}): HiWordsEditorModuleMeta[] {
+    if (kind === 'language.word') return [...wordEditorModules(policy), ...fields.map(field => ({ id: `field:${field.id}` as HiWordsEditorModule, title: field.label, description: field.description || '' }))];
     const builtIn = cardTypeRegistry.get(kind).editorModules
         .map(module => ({ id: module.id as HiWordsEditorModule, title: module.label, description: module.description }));
     const dynamic = fields.map(field => ({
@@ -95,23 +98,8 @@ export function renderHiWordsCardEditor(
     }
     if (!isWordCard(card, pack.cardKind)) return;
 
-    switch (module) {
-        case 'word': renderWord(container, pack, card, callbacks); break;
-        case 'meanings': renderMeanings(container, card, callbacks); break;
-        case 'sources': renderHiWordsSources(container, card); break;
-        case 'frequency': renderHiWordsFrequency(container, card); break;
-        case 'examples': renderSentences(container, card, callbacks); break;
-        case 'forms': renderForms(container, card, callbacks); break;
-        case 'derivedWords': renderDerivedWords(container, card, callbacks); break;
-        case 'morphology': renderMorphology(container, card, callbacks); break;
-        case 'phrases': renderPhrases(container, card, callbacks); break;
-        case 'usage': renderUsage(container, card, callbacks); break;
-        case 'relations': renderRelations(container, card, callbacks); break;
-        case 'memory': renderMemory(container, card, callbacks); break;
-        case 'note': renderNote(container, card, callbacks); break;
-        case 'images': renderImages(container, card, callbacks); break;
-        case 'custom': renderCustomContent(container, card, callbacks); break;
-    }
+    if (module === 'images') renderImages(container, card, callbacks);
+    else renderLexicalEditor(container, pack, card, callbacks, module);
 }
 
 function renderCustomCardEditor(container: HTMLElement, card: HiWordsCustomCard, callbacks: CardEditorCallbacks, module: HiWordsEditorModule): void {
@@ -297,201 +285,8 @@ function renderConceptReferences(container: HTMLElement, title: string, items: H
         item => joinSummary(item.target, item.note), () => assign(items));
 }
 
-function renderWord(container: HTMLElement, pack: HiWordsPack, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const section = createSection(container, 'Basic');
-    const grid = section.createDiv({ cls: 'hi-words-file-form-grid' });
-    textField(grid, 'Headword', card.title, value => { card.title = value; callbacks.onWordChange(); }, '', 'Enter a word or phrase.');
-    selectField(grid, 'Type', card.data.itemType, ['word', 'phrase', 'term'], value => {
-        card.data.itemType = normalizeLearningItemType(value);
-        callbacks.onChange();
-    });
-    textField(grid, 'Language', card.data.language, value => {
-        card.data.language = value.trim();
-        callbacks.onChange();
-    }, 'en');
-    textField(grid, 'Translation language', card.data.translationLanguage, value => { card.data.translationLanguage = value.trim(); callbacks.onChange(); }, 'zh-CN');
-    textField(grid, 'Aliases', (card.aliases || []).join(', '), value => { card.aliases = splitCommaValues(value); callbacks.onChange(); }, 'Spelling variants only');
-    textField(grid, 'US pronunciation', card.data.phonetics?.us || '', value => {
-        card.data.phonetics = { ...(card.data.phonetics || {}), us: value, sourceIds: undefined };
-        callbacks.onChange();
-    });
-    textField(grid, 'UK pronunciation', card.data.phonetics?.uk || '', value => {
-        card.data.phonetics = { ...(card.data.phonetics || {}), uk: value, sourceIds: undefined };
-        callbacks.onChange();
-    });
-    textField(grid, 'Pronunciation (unspecified accent)', card.data.phonetics?.unclassified || '', value => { card.data.phonetics = { ...(card.data.phonetics || {}), unclassified: value, sourceIds: undefined }; callbacks.onChange(); });
-}
-
-function renderMeanings(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const section = createSection(container, dictText('definition'), 'Add meaning', () => {
-        card.data.meanings.push(createEmptyMeaning(card.id));
-        callbacks.onStructureChange();
-    });
-    card.data.meanings.forEach((meaning, meaningIndex) => {
-        const item = section.createDiv({ cls: 'hi-words-file-edit-item hi-words-file-sense-editor' });
-        const header = item.createDiv({ cls: 'hi-words-file-edit-item-header' });
-        const toggle = header.createDiv({
-            cls: 'hi-words-file-sense-toggle',
-            attr: { role: 'button', tabindex: '0', 'aria-expanded': 'true', 'aria-label': `Collapse meaning ${meaningIndex + 1}` },
-        });
-        setIcon(toggle.createSpan({ cls: 'hi-words-file-sense-chevron' }), 'chevron-down');
-        const summary = toggle.createEl('strong');
-        const updateSummary = () => summary.setText(
-            `${meaning.partsOfSpeech.map(abbreviatePartOfSpeech).join("/")} ${meaning.translation || meaning.definition || ""}`.trim()
-        );
-        updateSummary();
-        const remove = iconButton(header, 'trash-2', 'Delete meaning');
-        remove.disabled = card.data.meanings.length <= 1;
-        remove.onclick = () => {
-            if (card.data.meanings.length <= 1) return;
-            const removed = card.data.meanings.splice(meaningIndex, 1)[0];
-            for (const example of [...(card.data.examples || []), ...(card.data.phrases || []).flatMap(phrase => phrase.examples || [])]) { if (example.meaningId === removed.id) example.meaningId = undefined; }
-            callbacks.onStructureChange();
-        };
-        const content = item.createDiv({ cls: 'hi-words-file-sense-content' });
-        const toggleSense = () => {
-            const collapsed = item.hasClass('is-collapsed');
-            item.toggleClass('is-collapsed', !collapsed);
-            content.hidden = !collapsed;
-            toggle.setAttribute('aria-expanded', String(collapsed));
-            toggle.setAttribute('aria-label', `${collapsed ? 'Collapse' : 'Expand'} meaning ${meaningIndex + 1}`);
-        };
-        toggle.onclick = toggleSense;
-        toggle.onkeydown = event => {
-            if (event.key !== 'Enter' && event.key !== ' ') return;
-            event.preventDefault();
-            toggleSense();
-        };
-        const grid = content.createDiv({ cls: 'hi-words-file-form-grid' });
-        const hint = content.createDiv({ cls: 'hi-words-file-field-message', text: 'Add a translation or an original-language definition.' });
-        const updateValidity = () => { hint.hidden = !!(meaning.translation?.trim() || meaning.definition?.trim()); };
-        updateValidity();
-        enumListField(grid, 'Part of speech', meaning.partsOfSpeech, partOfSpeechOptions(), values => {
-            meaning.partsOfSpeech = values.length ? values as PartOfSpeech[] : ['unknown'];
-            meaning.sourceIds = undefined;
-            meaning.sourceLabels = undefined;
-            updateSummary(); callbacks.onChange();
-        });
-        translationField(grid, meaning.translation || '', value => {
-            meaning.translation = value;
-            meaning.sourceIds = undefined;
-            updateSummary();
-            updateValidity();
-            callbacks.onChange();
-        });
-        textareaField(content, 'Definition', meaning.definition || '', value => { meaning.definition = value; meaning.sourceIds = undefined; updateValidity(); callbacks.onChange(); });
-    });
-}
-
-function renderSentences(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const items = card.data.examples || [];
-    renderCollection(container, dictText('example'), 'Add example', items, callbacks, (): HiWordsExample => ({
-        id: createStableId('example'),
-        text: '',
-        translation: '',
-    }), (row, item) => {
-        row.addClass('hi-words-file-sentence-fields');
-        textareaField(row, 'Example', item.text, value => { item.text = value; item.sourceIds = undefined; });
-        textareaField(row, 'Translation', item.translation || '', value => { item.translation = value; item.sourceIds = undefined; });
-        const selector = row.createEl('label', { text: 'Meaning' }).createEl('select');
-        selector.createEl('option', { value: '', text: 'General example' });
-        for (const meaning of card.data.meanings) selector.createEl('option', { value: meaning.id, text: meaning.translation || meaning.definition || 'New meaning' });
-        selector.value = item.meaningId || '';
-        selector.onchange = () => item.meaningId = selector.value || undefined;
-    }, item => joinSummary(item.text, item.translation), () => card.data.examples = items);
-}
-
-function renderForms(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const items = card.data.forms || [];
-    renderCollection(container, 'Word forms', 'Add form', items, callbacks, (): HiWordsForm => ({ text: '', types: [] }), (row, item) => {
-        textField(row, 'Form', item.text, value => { item.text = value; item.sourceIds = undefined; });
-        enumListField(row, 'Types', item.types, [...FORM_TYPES], values => { item.types = values as HiWordsForm['types']; item.sourceIds = undefined; });
-    }, item => joinSummary(item.text, item.types.join(', ')), () => card.data.forms = items);
-}
-
-function renderDerivedWords(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const items = card.data.derivedWords || [];
-    renderCollection(container, 'Derived words', 'Add derived word', items, callbacks, (): HiWordsDerivedWord => ({ text: '' }), (row, item) => {
-        textField(row, 'Word', item.text, value => { item.text = value; item.sourceIds = undefined; });
-        enumListField(row, 'Part of speech', item.partsOfSpeech || [], partOfSpeechOptions(), values => { item.partsOfSpeech = values.length ? values as PartOfSpeech[] : undefined; item.sourceIds = undefined; });
-        textField(row, 'Translation', item.translation || '', value => { item.translation = value; item.sourceIds = undefined; });
-    }, item => joinSummary(item.text, item.partsOfSpeech?.map(abbreviatePartOfSpeech).join('/'), item.translation), () => card.data.derivedWords = items);
-}
-
-function renderMorphology(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const section = createSection(container, 'Morphology');
-    const components = card.data.morphology?.components || [];
-    const componentsSection = renderCollection(section, 'Components', 'Add component', components, callbacks,
-        (): HiWordsMorphologyComponent => ({ type: 'root', form: '' }),
-        (row, item) => {
-            selectField(row, 'Type', item.type, morphologyComponentTypes(item.type), value => item.type = value);
-            textField(row, 'Form', item.form, value => item.form = value, 'Example: access or -ible');
-            textField(row, 'Meaning', item.meaning || '', value => item.meaning = value);
-        },
-        item => joinSummary(humanize(item.type), item.form, item.meaning),
-        () => {
-            card.data.morphology = { ...(card.data.morphology || {}), components };
-        },
-    );
-    componentsSection.addClass('hi-words-file-editor-subsection');
-    textareaField(section, 'Explanation', card.data.morphology?.explanation || '', value => {
-        card.data.morphology = { ...(card.data.morphology || {}), explanation: value };
-        callbacks.onChange();
-    });
-}
-
-function renderPhrases(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const items = card.data.phrases || [];
-    renderCollection(container, dictText('collocations'), 'Add phrase', items, callbacks, (): HiWordsPhrase => ({ id: createStableId('phrase'), text: '', type: 'phrase' }), (row, item) => {
-        row.addClass('hi-words-file-phrase-fields');
-        textField(row, 'Phrase', item.text, value => { item.text = value; item.sourceIds = undefined; });
-        translationField(row, item.translation || '', value => { item.translation = value; item.sourceIds = undefined; });
-        selectField(row, 'Type', item.type, ['phrase', 'collocation'], value => { item.type = value === 'collocation' ? 'collocation' : 'phrase'; item.sourceIds = undefined; });
-        const examples = item.examples || [];
-        renderCollection(row, 'Examples', 'Add example', examples, callbacks, (): HiWordsExample => ({ id: createStableId('example'), text: '' }), (fields, example) => {
-            textareaField(fields, 'Example', example.text, value => { example.text = value; example.sourceIds = undefined; });
-            translationField(fields, example.translation || '', value => { example.translation = value; example.sourceIds = undefined; });
-        }, example => joinSummary(example.text, example.translation), () => item.examples = examples);
-    }, item => joinSummary(item.text, item.translation), () => card.data.phrases = items);
-}
-
-function renderUsage(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const section = createSection(container, dictText('usage'));
-    textField(section, 'Register', (card.data.usage?.register || []).join(', '), value => { card.data.usage = { ...(card.data.usage || {}), register: splitCommaValues(value) }; callbacks.onChange(); }, 'neutral, formal, informal…');
-    stringListField(section, 'Patterns', card.data.usage?.patterns || [], 'Add pattern', 'Example: be accessible to + person', values => {
-        card.data.usage = { ...(card.data.usage || {}), patterns: values };
-        callbacks.onChange();
-    });
-    stringListField(section, 'Notes', card.data.usage?.notes || [], 'Add note', 'Add a short usage note', values => {
-        card.data.usage = { ...(card.data.usage || {}), notes: values };
-        callbacks.onChange();
-    });
-    stringListField(section, 'Common mistakes', card.data.usage?.commonMistakes || [], 'Add mistake', 'Describe one common mistake', values => {
-        card.data.usage = { ...(card.data.usage || {}), commonMistakes: values };
-        callbacks.onChange();
-    });
-}
-
-function renderRelations(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const items = card.data.relations || [];
-    renderCollection(container, 'Related words', 'Add relation', items, callbacks, (): HiWordsRelation => ({ type: 'related', target: '' }), (row, item) => {
-        selectField(row, 'Relation', item.type, ['synonym', 'antonym', 'confusable', 'related'], value => item.type = value);
-        textField(row, 'Word', item.target, value => item.target = value);
-        textField(row, 'Difference or note', item.note || '', value => item.note = value);
-    }, item => joinSummary(humanize(item.type), item.target, item.note), () => card.data.relations = items);
-}
-
-function renderMemory(container: HTMLElement, card: HiWordsWordCard, callbacks: CardEditorCallbacks): void {
-    const items = card.data.memory || [];
-    renderCollection(container, 'Memory', 'Add memory note', items, callbacks, (): HiWordsMemoryItem => ({ type: 'note', text: '' }), (row, item) => {
-        row.addClass('hi-words-file-memory-fields');
-        textField(row, 'Type', item.type, value => item.type = value, 'note, mnemonic…');
-        textareaField(row, 'Content', item.text, value => item.text = value);
-    }, item => joinSummary(humanize(item.type), item.text), () => card.data.memory = items);
-}
-
 function renderNote(container: HTMLElement, card: HiWordsCard, callbacks: CardEditorCallbacks): void {
-    const section = createSection(container, 'My note');
+    const section = createSection(container, dictText('personalNote'));
     textareaField(
         section,
         'Note',
@@ -752,52 +547,3 @@ function joinSummary(...parts: Array<string | undefined>): string {
     return parts.map(part => part?.trim()).filter(Boolean).join('  ·  ');
 }
 function humanize(value: string): string { return value.replace(/[-_]+/g, ' ').replace(/\b\w/g, character => character.toUpperCase()); }
-function abbreviatePartOfSpeech(value: string): string {
-    const abbreviations: Record<string, string> = {
-        noun: 'n.',
-        verb: 'v.',
-        adjective: 'adj.',
-        adverb: 'adv.',
-        pronoun: 'pron.',
-        preposition: 'prep.',
-        conjunction: 'conj.',
-        determiner: 'det.',
-        interjection: 'interj.',
-        auxiliary: 'aux.',
-        modal: 'modal',
-        phrase: 'phr.',
-    };
-    const normalized = value.trim().toLowerCase();
-    return abbreviations[normalized] || value;
-}
-
-function partOfSpeechOptions(): string[] {
-    return [...HIWORDS_PARTS_OF_SPEECH];
-}
-
-function morphologyComponentTypes(current?: string): string[] {
-    return Array.from(new Set([current || '', 'root', 'prefix', 'suffix', 'base', 'other'].filter(Boolean)));
-}
-
-function enumListField<T extends string>(container: HTMLElement, label: string, selected: T[], options: T[], change: (values: T[]) => void): void {
-    const field = container.createEl('fieldset', { cls: 'hi-words-file-enum-list' });
-    field.createEl('legend', { text: label });
-    const values = new Set(selected);
-    for (const option of options) {
-        const row = field.createEl('label');
-        const input = row.createEl('input', { type: 'checkbox' });
-        input.checked = values.has(option);
-        row.createSpan({ text: option.replace(/([a-z])([A-Z])/g, '$1 $2') });
-        input.onchange = () => {
-            if (input.checked) {
-                if (option === 'unknown') values.clear();
-                else values.delete('unknown' as T);
-                values.add(option);
-            } else values.delete(option);
-            if (!values.size && options.includes('unknown' as T)) values.add('unknown' as T);
-            for (const checkbox of Array.from(field.querySelectorAll<HTMLInputElement>('input'))) checkbox.checked = values.has(checkbox.value as T);
-            change([...values]);
-        };
-        input.value = option;
-    }
-}

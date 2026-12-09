@@ -11,6 +11,21 @@ export function registerEvents(plugin: HiWordsPlugin) {
     // 记录当前正在编辑的词库文件，切换文件后统一刷新索引。
     const modifiedVocabularyFiles = new Set<string>();
     let activeVocabularyFile: string | null = null;
+    let refreshTimer: number | undefined;
+    const scheduleVocabularyRefresh = () => {
+        window.clearTimeout(refreshTimer);
+        refreshTimer = window.setTimeout(() => {
+            const paths = [...modifiedVocabularyFiles]; modifiedVocabularyFiles.clear();
+            void Promise.all(paths.map(path => plugin.vocabularyManager.reloadVocabularyBook(path)))
+                .then(() => plugin.refreshHighlighter()).catch(error => console.error('HiWords vocabulary refresh failed:', error));
+        }, 250);
+    };
+    plugin.register(() => window.clearTimeout(refreshTimer));
+    plugin.registerEvent(plugin.app.vault.on('delete', file => {
+        const paths = plugin.settings.vocabularyBooks.filter(book => book.path === file.path || book.path.startsWith(file.path + '/')).map(book => book.path);
+        for (const path of paths) { modifiedVocabularyFiles.delete(path); plugin.vocabularyManager.removeBookData(path); }
+        if (paths.length) plugin.refreshHighlighter();
+    }));
     
     // 监听文件变化
     plugin.registerEvent(
@@ -21,6 +36,7 @@ export function registerEvents(plugin: HiWordsPlugin) {
                 if (isVocabBook) {
                     // 只记录文件路径，不立即解析
                     modifiedVocabularyFiles.add(file.path);
+                    scheduleVocabularyRefresh();
                 }
             }
         })
@@ -80,6 +96,22 @@ export function registerEvents(plugin: HiWordsPlugin) {
     
     // 监听文件重命名/移动
     const handleRename = async (file: TAbstractFile, oldPath: string) => {
+            const relocate = (path: string) => path === oldPath ? file.path : path.startsWith(oldPath + '/') ? file.path + path.slice(oldPath.length) : path;
+            const nextMdx = relocate(plugin.settings.mdxPath);
+            const movedBooks = plugin.settings.vocabularyBooks.filter(book => relocate(book.path) !== book.path);
+            if (nextMdx !== plugin.settings.mdxPath || movedBooks.length || relocate(plugin.settings.mdxFolder) !== plugin.settings.mdxFolder) {
+                plugin.settings.mdxPath = nextMdx;
+                plugin.settings.mdxFolder = relocate(plugin.settings.mdxFolder);
+                for (const book of movedBooks) {
+                    const previous = book.path; book.path = relocate(previous);
+                    modifiedVocabularyFiles.delete(previous); plugin.vocabularyManager.removeBookData(previous);
+                }
+                plugin.mdxService.invalidate();
+                await plugin.saveSettings();
+                await Promise.all(movedBooks.map(book => plugin.vocabularyManager.reloadVocabularyBook(book.path)));
+                plugin.refreshHighlighter();
+                return;
+            }
             if (file instanceof TFile && (file.extension === 'canvas' || file.extension === 'hiwords')) {
                 // 检查旧路径是否在单词本列表中
                 const bookIndex = plugin.settings.vocabularyBooks.findIndex(book => book.path === oldPath);

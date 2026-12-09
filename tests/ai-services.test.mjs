@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
 const bundle = await build({
-    stdin: { contents: `export * from './src/services/ai-client'; export * from './src/services/ai-profiles'; export { DictionaryService } from './src/services/dictionary-service'; export { TranslationService } from './src/services/translation-service'; export { normalizeStoredSettings } from './src/settings-storage'; export { DEFAULT_SETTINGS } from './src/settings';`, resolveDir: process.cwd() },
+    stdin: { contents: `export {HiWordsGenerationService} from './src/services/hiwords-generation-service'; export * from './src/services/ai-client'; export * from './src/services/ai-profiles'; export { DictionaryService } from './src/services/dictionary-service'; export { TranslationService } from './src/services/translation-service'; export { normalizeStoredSettings } from './src/settings-storage'; export { DEFAULT_SETTINGS } from './src/settings';`, resolveDir: process.cwd() },
     bundle: true, write: false, format: 'esm', platform: 'node',
     plugins: [{ name: 'ai-boundary', setup(b) {
         b.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'mock' }));
@@ -155,4 +155,26 @@ test('extra parameters are applied literally without legacy conversion; other pr
     assert.ok(!('max_completion_tokens' in body));
     await new api.AIClient(config({ provider: 'gemini' }), 'secret').generate('test', 500);
     assert.equal(body.generationConfig.maxOutputTokens, 500);
+});
+
+
+test('card generation requests concise word-atlas-style content and never requires frequency or legacy modules', async () => {
+    let prompt;
+    globalThis.__aiRequest = async request => {
+        prompt = JSON.parse(request.body).messages[0].content;
+        return response({ choices: [{ message: { content: JSON.stringify({ meanings: [{ partsOfSpeech: ['noun'], translation: '原则' }], tip: '用法', topic: 'thinking', cefr: 'B2' }) } }] });
+    };
+    const settings = structuredClone(api.DEFAULT_SETTINGS);
+    settings.aiService = config({ provider: 'custom', apiUrl: 'https://proxy.example/v1', model: 'test-model' });
+    const result = await new api.HiWordsGenerationService({ settings, getAIAPIKey: () => 'test-key' }).generate('principle');
+    assert.match(prompt, /"tip"/); assert.match(prompt, /"cefr"/);
+    assert.doesNotMatch(prompt, /"morphology"\s*:|"memory"\s*:|"forms"\s*:|"frequency"\s*:/);
+    assert.equal(result.tip, '用法'); assert.equal(result.cefr, 'B2'); assert.equal(result.frequency, undefined);
+});
+
+test('AI generation filters source-only and disabled fields even if a provider returns them', async () => {
+    globalThis.__aiRequest = async () => response({ choices: [{ message: { content: JSON.stringify({ meanings: [{id:'fake', partsOfSpeech:['noun'],translation:'词义'}], tip:'disabled',cefr:'B2',frequency:{rank:1},examTags:['cet4'],identity:{entryId:'fake'},forms:[{text:'forms',types:['plural']}],phonetics:{us:'fake'},note:{text:'injected'} }) } }] });
+    const settings=structuredClone(api.DEFAULT_SETTINGS);settings.aiService=config({provider:'custom',apiUrl:'https://proxy.example/v1',model:'test-model'});
+    const result=await new api.HiWordsGenerationService({settings,getAIAPIKey:()=> 'test-key'},{tip:{aiAllowed:false}}).generate('word');
+    assert.equal(result.tip,undefined);assert.equal(result.frequency,undefined);assert.equal(result.examTags,undefined);assert.equal(result.identity,undefined);assert.equal(result.forms,undefined);assert.equal(result.phonetics,undefined);assert.equal(result.note,undefined);assert.equal(result.cefrEstimated,true);assert.notEqual(result.meanings[0].id,'fake');assert.equal(result.sources[0].type,'ai');
 });

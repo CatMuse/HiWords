@@ -1,4 +1,4 @@
-import { hidictSetting } from './hidict-settings';
+import { MdxFolderSetting } from './mdx-settings';
 import { App, PluginSettingTab, Setting, TFile, Notice, FuzzySuggestModal, setIcon } from 'obsidian';
 import type { SettingDefinitionItem, SettingDefinition, SettingDefinitionControl } from 'obsidian';
 import HiWordsPlugin from '../../main';
@@ -15,10 +15,12 @@ import { DEFAULT_AI_DEFINITION_PROMPT, DEFAULT_TRANSLATE_PROMPT, DEFAULT_AI_EXPL
 export class HiWordsSettingTab extends PluginSettingTab {
     plugin: HiWordsPlugin;
     private readonly aiControls: AIConnectionControls;
+    private readonly mdxFolder: MdxFolderSetting;
 
     constructor(app: App, plugin: HiWordsPlugin) {
         super(app, plugin);
         this.plugin = plugin;
+        this.mdxFolder = new MdxFolderSetting(plugin);
         this.aiControls = new AIConnectionControls({
             app, config: () => plugin.settings.aiService, key: () => plugin.getAIAPIKey(),
             selectModel: id => this.setControlValue('aiService.model', id), update: () => this.update(),
@@ -49,7 +51,7 @@ export class HiWordsSettingTab extends PluginSettingTab {
                     this.displayStats(setting.controlEl);
                 } },
                 select('fileNodeParseMode', 'file_node_parse_mode', { 'filename-with-alias': t('settings.mode_filename_with_alias'), filename: t('settings.mode_filename'), content: t('settings.mode_content') }),
-                hidictSetting(this.plugin, () => this.update()),
+                this.mdxFolder.definition(),
             ]),
             group('group_display', [
                 field('enableAutoHighlight', 'enable_auto_highlight'),
@@ -136,6 +138,15 @@ export class HiWordsSettingTab extends PluginSettingTab {
     }
 
     async setControlValue(key: string, value: unknown): Promise<void> {
+        if (key === 'mdxFolder') {
+            try {
+                if (await this.mdxFolder.save(String(value))) this.app.workspace.trigger('hi-words:settings-changed');
+            } catch (error) {
+                new Notice(error instanceof Error ? error.message : String(error));
+                this.update();
+            }
+            return;
+        }
         const [section, property] = key.split('.');
         const settings = this.plugin.settings as unknown as Record<string, unknown>;
         if (key === 'aiService.provider') switchAIProvider(this.plugin.settings, value as AIProvider);

@@ -8,8 +8,8 @@ const bundle = await build({
         b.onResolve({ filter: /^(obsidian|\.\.\/core|\.\.\/utils|\.\.\/i18n|\.\/word-card-renderer|\.\.\/schema\/hiwords|\.\/word-popover-actions)$/ }, args => ({ path: args.path, namespace: 'mock' }));
         b.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ contents: `
             export class Component { registerDomEvent() {} removeChild() {} }
-            export class App {} export class MarkdownView {} export class Notice {}
-            export const MarkdownRenderer = {}; export const setIcon = () => {};
+            export class App {} export class View {} export class MarkdownView {} export class Notice {}
+            export const getLanguage = () => 'en'; export const MarkdownRenderer = {}; export const setIcon = () => {};
             export class VocabularyManager {} export class MasteredService {}
             export const playWordTTS = () => {}; export const t = x => x;
             export const renderWordCard = () => {}; export const isWordCard = () => true;

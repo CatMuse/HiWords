@@ -1,5 +1,7 @@
+import { FavoritesService } from './src/services/favorites-service';
 import type { LexicalEntry } from './src/lexical/types';
 import { HidictService } from './src/dictionary/hidict-service';
+import { MdxService } from './src/dictionary/mdx-service';
 import { Notice, Plugin, TFile, WorkspaceLeaf } from 'obsidian';
 import { Extension } from '@codemirror/state';
 // 使用新的模块化导入
@@ -28,6 +30,8 @@ export default class HiWordsPlugin extends Plugin {
     masteredService!: MasteredService;
     selectionTranslatePopover!: SelectionTranslatePopover;
     hidictService!: HidictService;
+    mdxService!: MdxService;
+    favoritesService = new FavoritesService(this);
     editorExtensions: Extension[] = [];
     private isSidebarInitialized = false;
     private discardedLegacyAPIKey = false;
@@ -59,6 +63,8 @@ export default class HiWordsPlugin extends Plugin {
         // 初始化划词翻译浮窗
         this.hidictService = new HidictService(this.app, () => this.settings.hidictPath);
         this.addChild(this.hidictService);
+        this.mdxService = new MdxService(this.app, () => this.settings);
+        this.addChild(this.mdxService);
         this.selectionTranslatePopover = new SelectionTranslatePopover(this);
         this.addChild(this.selectionTranslatePopover);
         
@@ -111,6 +117,7 @@ export default class HiWordsPlugin extends Plugin {
                     await this.saveSettings();
                 }
                 await this.vocabularyManager.loadAllVocabularyBooks();
+                await this.favoritesService.initialize();
                 this.refreshHighlighter();
             })().catch(error => {
                 console.error('HiWords failed to load vocabulary books:', error);
@@ -312,11 +319,11 @@ export default class HiWordsPlugin extends Plugin {
     /**
      * 保存设置
      */
-    async saveSettings() {
+    async saveSettings(refreshLookup = true) {
         await this.saveData(this.settings);
         this.vocabularyManager.updateSettings(this.settings);
         this.masteredService.updateSettings();
-        this.selectionTranslatePopover.updateSettings();
+        if (refreshLookup) this.selectionTranslatePopover.updateSettings();
     }
 
     /**
@@ -328,7 +335,9 @@ export default class HiWordsPlugin extends Plugin {
      */
     addOrEditWord(word: string, sentence = '', prefilledDefinition = '', lexical?: LexicalEntry) {
         // 检查单词是否已存在
-        const existingDefinition = this.vocabularyManager.getDefinition(word);
+        const foundDefinition = this.vocabularyManager.getDefinition(word);
+        const existingDefinition = foundDefinition?.bookmarkOnly ? null : foundDefinition;
+        if (!lexical && foundDefinition?.bookmarkOnly && foundDefinition.cardKind === 'language.word' && foundDefinition.card) lexical = { ...foundDefinition.card.data as LexicalEntry, id: foundDefinition.card.id, text: word, aliases: foundDefinition.aliases };
         
         if (existingDefinition?.source.endsWith('.hiwords') && existingDefinition.card) {
             void this.openHiWordsDefinition(existingDefinition).catch(error => {

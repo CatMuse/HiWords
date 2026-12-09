@@ -1,0 +1,6 @@
+453c328fa96ba76c872f74151e41a8138b77fd647f2bb444cb1c74bde3978ad0  open-learner-dict-1.0.0-mdx.zip
+926bb2a44cf8549c972b96402b050aa8a52d3cd00136d269ce242ef32b70723c  open-learner-dict-1.0.0-anki.zip
+b7a22ea35e8e41177ae5831d3fca9d7a03621500c23d1c7414a64b31d05af45c  open-learner-dict-1.0.0-sqlite.zip
+551902cd2b82143baaa20e21a298884432b584a47bc0370018f84695ae3697d0  open-learner-dict-1.0.0-jsonl.zip
+2014bfe60526e197bf3c8ceb10b3995105b2bbd8af47a2cc6e601396daf93e96  open-learner-dict-1.0.0-csv.zip
+abb27ebf3ae94b01cf5cfb27c0c415a8bb9c50085ec5caa1488db1322a90515b  open-learner-dict-1.0.0-wordlists.zip

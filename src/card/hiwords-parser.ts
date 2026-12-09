@@ -91,6 +91,7 @@ export class HiWordsParser {
             cardModuleOrder: pack.display?.moduleOrder,
             cardFields: pack.fields,
             userNote: card.note?.text,
+            lexicalFields: pack.lexicalFields,
         };
     }
 }
@@ -154,19 +155,12 @@ function buildWordSectionContent(card: HiWordsWordCard, section: CardDisplaySect
     if (section === 'frequency') return data.frequency ? [data.frequency.source, data.frequency.rank, data.frequency.level].filter(item => item !== undefined).join(' · ') : '';
     if (section === 'forms') return (data.forms || []).map(item => [item.text, item.types.join(", ")].filter(Boolean).join(' · ')).join('\n');
     if (section === 'derivedWords') return (data.derivedWords || []).map(item => [[item.text, item.partsOfSpeech?.join("/")].filter(Boolean).join(' · '), item.translation].filter(Boolean).join('\n')).join('\n\n');
-    if (section === 'morphology') return [
-        (data.morphology?.components || []).map(item => [item.type, item.form, item.meaning].filter(Boolean).join(' · ')).join('\n'),
-        data.morphology?.explanation,
-    ].filter(Boolean).join('\n\n');
     if (section === 'phrases') return (data.phrases || []).map(item => [[item.text, item.translation].filter(Boolean).join(' · '), ...(item.examples || []).map(example => [example.text, example.translation].filter(Boolean).join("\n"))].filter(Boolean).join('\n')).join('\n\n');
     if (section === 'usage') return [
-        nonEmptyLine('Register', data.usage?.register),
-        nonEmptyLine('Patterns', data.usage?.patterns),
-        nonEmptyLine('Notes', data.usage?.notes),
-        nonEmptyLine('Common mistakes', data.usage?.commonMistakes),
+        data.tip,
+        data.usageNote,
     ].filter(Boolean).join('\n\n');
     if (section === 'relations') return (data.relations || []).map(item => [[item.type, item.target].filter(Boolean).join(' · '), item.note].filter(Boolean).join('\n')).join('\n\n');
-    if (section === 'memory') return (data.memory || []).map(item => [item.type, item.text].filter(Boolean).join(' · ')).join('\n');
     return '';
 }
 

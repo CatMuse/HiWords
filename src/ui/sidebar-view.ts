@@ -1,3 +1,6 @@
+import { favoriteEntryOf } from '../lexical/bookmarks';
+import { createFavoriteButton } from './favorite-button';
+import { dictText } from '../dictionary/text';
 import { EventRef, ItemView, WorkspaceLeaf, TFile, MarkdownView, MarkdownRenderer, setIcon, Notice } from 'obsidian';
 import HiWordsPlugin from '../../main';
 import { WordDefinition, mapCanvasColorToCSSVar, getColorWithOpacity, playWordTTS, Trie } from '../utils';
@@ -561,6 +564,13 @@ export class HiWordsSidebarView extends ItemView {
             text: wordDef.word,
             cls: 'hi-words-word-text'
         });
+        const bookmarkEntry = favoriteEntryOf(wordDef);
+        if (bookmarkEntry) createFavoriteButton(this.plugin, bookmarkEntry, wordTitle);
+        if (wordDef.bookmarkOnly) {
+            const add = wordTitle.createEl('button', { cls: 'hi-words-card-action', attr: { type: 'button', 'aria-label': dictText('addToVocabulary') } });
+            setIcon(add, 'book-plus');
+            add.addEventListener('click', event => { event.stopPropagation(); this.plugin.addOrEditWord(wordDef.word, '', wordDef.definition, bookmarkEntry); });
+        }
         const phoneticTarget = wordTitle.createSpan({ cls: 'hi-words-word-title-phonetic-slot' });
 
         // 点击主词发音
@@ -638,6 +648,7 @@ export class HiWordsSidebarView extends ItemView {
                 pronunciationVariant: this.plugin.settings.pronunciationVariant || 'us',
                 pronunciationTarget: phoneticTarget,
                 onPronunciationClick: (variant) => playWordTTS(this.plugin, wordDef.word, variant),
+                onNavigate: word => this.plugin.selectionTranslatePopover.openWordDetails(word, { owner: this, document: this.containerEl.ownerDocument, sentence: '', sourcePath: wordDef.source, isCurrent: () => this.containerEl.isConnected }),
                 display: this.plugin.getVocabularyBookDisplaySettings(wordDef.source),
             });
         } else if (isExpanded && contentToRender && contentToRender.trim()) {
@@ -653,7 +664,7 @@ export class HiWordsSidebarView extends ItemView {
         }
 
         // 来源信息
-        if (isExpanded && !wordDef.source.endsWith('.hiwords')) {
+        if (isExpanded && !wordDef.bookmarkOnly && !wordDef.source.endsWith('.hiwords')) {
             const source = card.createDiv({ cls: 'hi-words-word-source' });
             const bookName = this.getBookNameFromPath(wordDef.source);
             source.createSpan({ text: `${t('sidebar.source_prefix')}${bookName}`, cls: 'hi-words-source-text' });

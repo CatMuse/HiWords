@@ -1,5 +1,6 @@
 /** Shared shell for learning cards, dictionary lookup and selection translation. */
 export type WordPopoverMode = 'learning' | 'dictionary' | 'translation';
+let popoverId = 0;
 export function positionWordPopover(root: HTMLElement, rect: { left: number; top: number; bottom: number }, doc: Document): void {
     const win = doc.defaultView;
     if (!win) return;
@@ -16,9 +17,14 @@ export function positionWordPopover(root: HTMLElement, rect: { left: number; top
 }
 export function createWordPopoverShell(doc: Document, word: string, mode: WordPopoverMode) {
     const root = doc.createDocumentFragment().createDiv({ cls: 'hi-words-tooltip hi-words-word-popover' });
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'false');
     const header = root.createDiv({ cls: 'hi-words-tooltip-title-container' });
     const heading = header.createDiv({ cls: 'hi-words-tooltip-heading' });
     const title = heading.createDiv({ cls: 'hi-words-tooltip-title' });
+    title.id = `hi-words-popover-title-${++popoverId}`;
+    // Obsidian displays aria-label as a tooltip; name the dialog through its visible heading instead.
+    root.setAttribute('aria-labelledby', title.id);
     title.textContent = word;
     const actions = header.createDiv({ cls: 'hi-words-word-popover-actions' });
     // Kept detached so learning section tabs can precede the content.

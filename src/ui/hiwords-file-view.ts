@@ -1,3 +1,8 @@
+import { applyLexicalDraft } from '../lexical/apply-draft';
+import { lexicalFieldLabel } from '../editor/word-editor-layout';
+import { editorCardPage } from '../editor/card-list';
+import { dictText } from '../dictionary/text';
+import { LEXICAL_FIELDS } from '../lexical/field-catalog';
 import { appendWordCard } from '../services/add-vocabulary-word';
 import type { NewVocabularyWord } from '../services/add-vocabulary-word';
 import { Menu, Modal, normalizePath, Notice, setIcon, TextFileView, TFile, WorkspaceLeaf } from 'obsidian';
@@ -38,6 +43,8 @@ type EditorResizeTarget = 'sidebar' | 'preview';
 interface HiWordsAIDraft {
     cardId: string;
     card: HiWordsCard;
+    original: string;
+    policy?: string;
 }
 
 export class HiWordsFileView extends TextFileView {
@@ -53,6 +60,9 @@ export class HiWordsFileView extends TextFileView {
     private inspectorEl: HTMLElement | null = null;
     private selectedModule: HiWordsEditorModule = 'word';
     private previewOpen = true;
+    private previewOverlayOpen = false;
+    private layoutObserver: ResizeObserver | null = null;
+    private cardListPage = 0;
     private activeColumnResizeCleanup: (() => void) | null = null;
     private aiDraft: HiWordsAIDraft | null = null;
     private aiGeneratingCardId: string | null = null;
@@ -63,6 +73,7 @@ export class HiWordsFileView extends TextFileView {
         this.plugin = plugin;
         this.navigation = true;
         this.contentEl.addClass('hi-words-file-view');
+        this.register(() => this.layoutObserver?.disconnect());
     }
 
     getViewType(): string {
@@ -81,10 +92,26 @@ export class HiWordsFileView extends TextFileView {
         if (this.document.kind !== 'hiwords' || !this.document.pack.cards.some(card => card.id === cardId)) return;
         if (this.aiDraft && this.aiDraft.cardId !== cardId) this.discardAIDraft();
         this.selectedCardId = cardId;
+        this.query = '';
+        const search = this.contentEl.querySelector<HTMLInputElement>('.hi-words-file-search');
+        if (search) search.value = '';
         const card = this.document.pack.cards.find(item => item.id === cardId);
         this.selectedModule = card ? getHiWordsEditorModules(this.document.pack.cardKind, this.document.pack.fields)[0]?.id || 'identity' : 'identity';
-        this.renderCardList();
+        this.renderCardList(true);
         this.renderSelectedCard();
+    }
+
+    async mutateVocabularyPack(mutation: (pack: HiWordsPack) => void): Promise<void> {
+        if (this.document.kind !== 'hiwords') throw Error('Invalid vocabulary document.');
+        const previous = JSON.parse(JSON.stringify(this.document.pack)) as HiWordsPack;
+        const previousOriginal = this.document.original;
+        try {
+            mutation(this.document.pack);
+            this.documentDirty = true;
+            await this.save();
+            this.render();
+            await this.refreshVocabularyAfterSave();
+        } catch (error) { this.document.pack = previous; this.document.original = previousOriginal; this.documentDirty = true; this.render(); throw error; }
     }
 
     async appendVocabularyWord(input: NewVocabularyWord): Promise<boolean> {
@@ -107,18 +134,7 @@ export class HiWordsFileView extends TextFileView {
         const card = this.document.pack.cards.find(item => item.id === cardId);
         if (!card) return null;
 
-        mutation(card, this.document.pack);
-        this.markChanged(card);
-        this.renderCardList();
-        if (this.selectedCardId === card.id) this.renderCardInspector(this.getEditableCard(card));
-        this.renderCardPreview(card);
-        this.renderValidation();
-        await this.save();
-        if (this.refreshTimer !== null) {
-            window.clearTimeout(this.refreshTimer);
-            this.refreshTimer = null;
-        }
-        await this.refreshVocabularyAfterSave();
+        await this.mutateVocabularyPack(pack => mutation(card, pack));
         return card;
     }
 
@@ -147,6 +163,8 @@ export class HiWordsFileView extends TextFileView {
     }
 
     clear(): void {
+        this.layoutObserver?.disconnect();
+        this.layoutObserver = null;
         this.activeColumnResizeCleanup?.();
         this.activeColumnResizeCleanup = null;
         if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
@@ -163,6 +181,7 @@ export class HiWordsFileView extends TextFileView {
     }
 
     private render(): void {
+        this.layoutObserver?.disconnect();
         this.activeColumnResizeCleanup?.();
         this.activeColumnResizeCleanup = null;
         this.contentEl.empty();
@@ -194,6 +213,7 @@ export class HiWordsFileView extends TextFileView {
         });
         search.oninput = () => {
             this.query = search.value;
+            this.cardListPage = 0;
             this.renderCardList();
         };
         this.listEl = sidebar.createDiv({
@@ -204,8 +224,38 @@ export class HiWordsFileView extends TextFileView {
         this.inspectorEl = body.createEl('main', { cls: 'hi-words-file-inspector-pane' });
         this.createColumnResizer(body, 'preview');
         this.previewEl = body.createEl('aside', { cls: 'hi-words-file-preview-pane' });
-        this.renderCardList();
+        this.renderCardList(true);
         this.renderSelectedCard();
+        this.updateEditorLayout(body);
+        this.layoutObserver = new ResizeObserver(() => this.updateEditorLayout(body));
+        this.layoutObserver.observe(this.contentEl);
+    }
+
+    private updateEditorLayout(layout: HTMLElement): void {
+        const width = this.contentEl.clientWidth;
+        if (!width) return;
+        const narrow = this.isNarrowEditor();
+        // Close a temporary preview when crossing a breakpoint; widening restores the desktop preference.
+        if (layout.hasClass('is-narrow') !== narrow) this.previewOverlayOpen = false;
+        layout.toggleClass('is-narrow', narrow);
+        layout.toggleClass('is-compact', width < 720);
+        const visible = narrow ? this.previewOverlayOpen : this.previewOpen;
+        layout.toggleClass('is-preview-closed', !visible);
+        const button = this.contentEl.querySelector<HTMLElement>('.hi-words-file-preview-action');
+        button?.toggleClass('is-active', visible);
+        button?.setAttribute('aria-pressed', String(visible));
+    }
+
+    private isPreviewVisible(): boolean {
+        return this.isNarrowEditor() ? this.previewOverlayOpen : this.previewOpen;
+    }
+
+    private isNarrowEditor(): boolean {
+        const sidebar = this.clampColumnWidth(this.plugin.settings.hiWordsEditorSidebarWidth,
+            MIN_EDITOR_SIDEBAR_WIDTH, MAX_EDITOR_SIDEBAR_WIDTH, DEFAULT_EDITOR_SIDEBAR_WIDTH);
+        const preview = this.clampColumnWidth(this.plugin.settings.hiWordsEditorPreviewWidth,
+            MIN_EDITOR_PREVIEW_WIDTH, MAX_EDITOR_PREVIEW_WIDTH, DEFAULT_EDITOR_PREVIEW_WIDTH);
+        return this.contentEl.clientWidth < Math.max(1120, sidebar + MIN_EDITOR_CONTENT_WIDTH + preview);
     }
 
     private applyEditorColumnWidths(layout: HTMLElement): void {
@@ -349,21 +399,21 @@ export class HiWordsFileView extends TextFileView {
         state.createEl('p', { text: 'The original file has not been changed.' });
     }
 
-    private renderCardList(): void {
+    private renderCardList(revealSelected = false): void {
         if (!this.listEl || this.document.kind !== 'hiwords') return;
+        this.contentEl.querySelector('.hi-words-file-pagination')?.remove();
         const cardKind = this.document.pack.cardKind;
         const fields = this.document.pack.fields;
+        const scrollTop = this.listEl.scrollTop;
         this.listEl.empty();
-        const query = this.query.trim().toLowerCase();
-        const cards = this.document.pack.cards.filter(card => {
-            if (!query) return true;
-            return card.title.toLowerCase().includes(query) || (card.aliases || []).some(alias => alias.toLowerCase().includes(query));
-        });
-        if (!cards.length) {
+        const page = editorCardPage(this.document.pack.cards, this.query, this.selectedCardId,
+            this.cardListPage, revealSelected, CARD_LIST_RENDER_LIMIT);
+        this.cardListPage = page.page;
+        if (!page.total) {
             this.listEl.createDiv({ cls: 'hi-words-file-empty-list', text: 'No matching cards.' });
             return;
         }
-        for (const card of cards.slice(0, CARD_LIST_RENDER_LIMIT)) {
+        for (const card of page.cards) {
             const button = this.listEl.createDiv({
                 cls: `hi-words-file-card-list-item${card.id === this.selectedCardId ? ' is-active' : ''}`,
                 attr: {
@@ -395,8 +445,7 @@ export class HiWordsFileView extends TextFileView {
                         this.plugin,
                         () => {
                             const storedCard = this.getStoredCard(this.aiDraft?.cardId || '');
-                            if (storedCard) this.applyAIDraft(storedCard);
-                            finishSelection();
+                            if (storedCard) this.reviewAIDraft(storedCard, finishSelection);
                         },
                         () => {
                             this.discardAIDraft();
@@ -414,12 +463,34 @@ export class HiWordsFileView extends TextFileView {
                 selectCard();
             };
         }
-        if (cards.length > CARD_LIST_RENDER_LIMIT) {
-            this.listEl.createDiv({
-                cls: 'hi-words-file-list-limit',
-                text: `Showing the first ${CARD_LIST_RENDER_LIMIT.toLocaleString()} of ${cards.length.toLocaleString()} cards. Search to narrow the list.`,
+        this.listEl.scrollTop = scrollTop;
+        if (revealSelected) {
+            const selected = this.listEl.querySelector<HTMLElement>('.is-active');
+            window.requestAnimationFrame(() => {
+                if (selected?.isConnected) selected.scrollIntoView({ block: 'nearest' });
             });
         }
+        this.renderCardPagination(page);
+    }
+
+    private renderCardPagination(page: { page: number; pageCount: number; start: number; total: number; cards: HiWordsCard[] }): void {
+        this.contentEl.querySelector('.hi-words-file-pagination')?.remove();
+        if (!this.listEl || page.pageCount < 2) return;
+        const footer = this.listEl.parentElement!.createDiv({ cls: 'hi-words-file-pagination' });
+        const previous = this.createHeaderAction(footer, 'chevron-left', dictText('previousPage'));
+        previous.disabled = page.page === 0;
+        footer.createSpan({ text: `${(page.start + 1).toLocaleString()}–${(page.start + page.cards.length).toLocaleString()} / ${page.total.toLocaleString()}`,
+            attr: { role: 'status', 'aria-live': 'polite' } });
+        const next = this.createHeaderAction(footer, 'chevron-right', dictText('nextPage'));
+        next.disabled = page.page + 1 >= page.pageCount;
+        const changePage = (delta: number) => {
+            this.cardListPage += delta;
+            this.renderCardList();
+            this.listEl!.scrollTop = 0;
+            this.listEl!.querySelector<HTMLElement>('.hi-words-file-card-list-item')?.focus();
+        };
+        previous.onclick = () => changePage(-1);
+        next.onclick = () => changePage(1);
     }
 
     private renderSelectedCard(): void {
@@ -470,6 +541,7 @@ export class HiWordsFileView extends TextFileView {
             cardModuleOrder: this.document.pack.display?.moduleOrder,
             cardFields: this.document.pack.fields,
             userNote: previewCard.note?.text,
+            lexicalFields: this.document.pack.lexicalFields,
         };
         const sidebar = previewScroll.createDiv({ cls: 'hi-words-sidebar hi-words-file-live-sidebar' });
         const wordList = sidebar.createDiv({ cls: 'hi-words-word-list' });
@@ -483,7 +555,7 @@ export class HiWordsFileView extends TextFileView {
             cls: this.plugin.settings.blurDefinitions ? 'hi-words-definition blur-enabled' : 'hi-words-definition',
         });
         renderWordCard(rendered, wordDefinition, {
-            mode: 'sidebar',
+            mode: isWordCard(previewCard, this.document.pack.cardKind) ? 'sidebar' : 'editor',
             app: this.app,
             pronunciationVariant: this.plugin.settings.pronunciationVariant || 'us',
             pronunciationTarget: phoneticTarget,
@@ -513,6 +585,7 @@ export class HiWordsFileView extends TextFileView {
         const workspace = editorScroll.createDiv({ cls: 'hi-words-file-editor-workspace' });
         const outline = workspace.createEl('nav', { cls: 'hi-words-file-editor-outline', attr: { 'aria-label': 'Word sections' } });
         outline.createDiv({ cls: 'hi-words-file-editor-outline-title', text: 'Sections' });
+        if (isWordCard(card, cardKind)) workspace.addClass('is-lexical-workspace');
         const editor = workspace.createDiv({ cls: 'hi-words-file-editor-content' });
         const updateDraftIndicators = () => {
             outline.querySelectorAll<HTMLElement>('.hi-words-file-editor-outline-item').forEach(item => {
@@ -552,18 +625,18 @@ export class HiWordsFileView extends TextFileView {
             onDelete: () => new DeleteCardModal(this.plugin, card.title, () => this.deleteCard(card)).open(),
         };
         const moduleOrder = this.getEditorModuleOrder(card).filter(module => module !== 'custom' || this.hasCustomContent(card));
-        const moduleDefinitions = getHiWordsEditorModules(this.document.pack.cardKind, this.document.pack.fields);
+        const moduleDefinitions = getHiWordsEditorModules(this.document.pack.cardKind, this.document.pack.fields, this.document.pack.lexicalFields);
         for (const module of moduleOrder) {
             const meta = moduleDefinitions.find(item => item.id === module);
             if (!meta) continue;
             const outlineItem = outline.createDiv({
                 cls: `hi-words-file-editor-outline-item${module === this.selectedModule ? ' is-active' : ''}${this.isRequiredModuleIncomplete(card, module) ? ' is-incomplete' : ''}`,
-                attr: { role: 'button', tabindex: '0', draggable: 'true', 'data-module': module },
+                attr: { role: 'button', tabindex: '0', draggable: isWordCard(card, cardKind) ? 'false' : 'true', 'data-module': module },
             });
-            setIcon(outlineItem.createSpan({ cls: 'hi-words-file-editor-outline-grip' }), 'grip-vertical');
+            if (!isWordCard(card, cardKind)) setIcon(outlineItem.createSpan({ cls: 'hi-words-file-editor-outline-grip' }), 'grip-vertical');
             outlineItem.createSpan({
                 cls: 'hi-words-file-editor-outline-label',
-                text: module === 'word' || module === 'identity' ? 'Basic' : meta.title,
+                text: meta.title,
             });
             const section = editor.createDiv({
                 cls: `hi-words-file-editor-module${this.isEditorModuleEmpty(card, module) ? ' is-empty' : ''}`,
@@ -600,7 +673,7 @@ export class HiWordsFileView extends TextFileView {
             };
             outlineItem.onclick = navigate;
             outlineItem.onkeydown = event => {
-                if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+                if (!isWordCard(card, cardKind) && event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
                     event.preventDefault();
                     this.moveEditorModule(module, event.key === 'ArrowUp' ? -1 : 1, card);
                     return;
@@ -609,6 +682,7 @@ export class HiWordsFileView extends TextFileView {
                 event.preventDefault();
                 navigate();
             };
+            if (!isWordCard(card, cardKind)) {
             outlineItem.ondragstart = event => {
                 event.dataTransfer?.setData('text/hiwords-module', module);
                 if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
@@ -630,8 +704,9 @@ export class HiWordsFileView extends TextFileView {
                 const source = event.dataTransfer?.getData('text/hiwords-module') as HiWordsEditorModule;
                 if (source && source !== module) this.reorderEditorModules(source, module, card);
             };
+            }
         }
-        renderAddCustomContentControl(editor, card, callbacks);
+        if (!isWordCard(card, cardKind)) renderAddCustomContentControl(editor, card, callbacks);
         editorScroll.onscroll = () => this.syncOutlineWithScroll(outline, editor, editorScroll);
     }
 
@@ -660,7 +735,7 @@ export class HiWordsFileView extends TextFileView {
         if (hasAIDraft) {
             const apply = this.createHeaderAction(aiGroup, 'check', 'Apply AI draft');
             apply.addClass('is-confirm');
-            apply.onclick = () => this.applyAIDraft(card);
+            apply.onclick = () => this.reviewAIDraft(card);
 
             const discard = this.createHeaderAction(aiGroup, 'x', 'Discard AI draft');
             discard.addClass('hi-words-file-ai-discard');
@@ -680,9 +755,9 @@ export class HiWordsFileView extends TextFileView {
 
         const previewButton = this.createHeaderAction(container, 'eye', 'Preview');
         previewButton.addClass('hi-words-file-preview-action');
-        previewButton.toggleClass('is-active', this.previewOpen);
-        previewButton.setAttribute('aria-pressed', String(this.previewOpen));
-        previewButton.onclick = () => this.setPreviewOpen(!this.previewOpen);
+        previewButton.toggleClass('is-active', this.isPreviewVisible());
+        previewButton.setAttribute('aria-pressed', String(this.isPreviewVisible()));
+        previewButton.onclick = () => this.setPreviewOpen(!this.isPreviewVisible());
     }
 
     private openFieldManager(card: HiWordsCard): void {
@@ -706,7 +781,7 @@ export class HiWordsFileView extends TextFileView {
                 .flatMap(item => Object.entries(item.fieldValues || {})
                     .filter(([, value]) => value !== undefined)
                     .map(([id]) => id))
-        )).open();
+        ), pack.cardKind === 'language.word' ? { policy: JSON.parse(JSON.stringify(pack.lexicalFields || {})), save: policy => { pack.lexicalFields = policy; } } : undefined).open();
     }
 
     private refreshEditorActions(card: HiWordsCard): void {
@@ -758,26 +833,14 @@ export class HiWordsFileView extends TextFileView {
             case 'derivedWords': return card.data.derivedWords?.length || 0;
             case 'phrases': return card.data.phrases?.length || 0;
             case 'relations': return card.data.relations?.length || 0;
-            case 'memory': return card.data.memory?.length || 0;
             default: return 0;
         }
     }
 
     private isEditorModuleEmpty(card: HiWordsCard, module: HiWordsEditorModule): boolean {
+        if (this.document.kind === 'hiwords' && isWordCard(card, this.document.pack.cardKind)) return false;
         if (module === 'word' || module === 'meanings' || module === 'identity' || module === 'biography' || module === 'definition') return false;
         if (this.document.kind !== 'hiwords' || !isWordCard(card, this.document.pack.cardKind)) return this.getEditorModuleItemCount(card, module) === 0;
-        if (module === 'morphology') {
-            return !card.data.morphology?.explanation && !(card.data.morphology?.components?.length);
-        }
-        if (module === 'usage') {
-            const usage = card.data.usage;
-            return !usage || ![
-                ...(usage.register || []),
-                ...(usage.patterns || []),
-                ...(usage.notes || []),
-                ...(usage.commonMistakes || []),
-            ].some(Boolean);
-        }
         return this.getEditorModuleItemCount(card, module) === 0;
     }
 
@@ -807,9 +870,10 @@ export class HiWordsFileView extends TextFileView {
     }
 
     private setPreviewOpen(open: boolean): void {
-        this.previewOpen = open;
+        if (this.isNarrowEditor()) this.previewOverlayOpen = open;
+        else this.previewOpen = open;
         const layout = this.contentEl.querySelector<HTMLElement>('.hi-words-file-editor-layout');
-        layout?.toggleClass('is-preview-closed', !open);
+        if (layout) this.updateEditorLayout(layout);
         if (open) {
             const card = this.document.kind === 'hiwords' ? this.document.pack.cards.find(item => item.id === this.selectedCardId) : null;
             if (card) this.renderCardPreview(card);
@@ -833,9 +897,10 @@ export class HiWordsFileView extends TextFileView {
         this.refreshEditorActions(card);
         try {
             if (this.document.kind !== 'hiwords') return;
-            const draftCard = await generateKnowledgeCardDraft(this.plugin, card, this.document.pack.cardKind);
+            const original = JSON.stringify(card);
+            const draftCard = await generateKnowledgeCardDraft(this.plugin, this.cloneCard(card), this.document.pack.cardKind, this.document.pack.lexicalFields);
             if (requestId !== this.aiRequestId || this.selectedCardId !== card.id) return;
-            this.aiDraft = { cardId: card.id, card: draftCard };
+            this.aiDraft = { cardId: card.id, card: draftCard, original, policy: JSON.stringify(this.document.pack.lexicalFields || {}) };
             this.previewOpen = true;
             const layout = this.contentEl.querySelector<HTMLElement>('.hi-words-file-editor-layout');
             layout?.removeClass('is-preview-closed');
@@ -852,15 +917,45 @@ export class HiWordsFileView extends TextFileView {
         }
     }
 
-    private applyAIDraft(card: HiWordsCard): void {
-        if (!this.aiDraft || this.aiDraft.cardId !== card.id) return;
+    private reviewAIDraft(card: HiWordsCard, applied?: () => void): void {
+        if (!this.aiDraft || this.document.kind !== 'hiwords' || this.document.pack.cardKind !== 'language.word') { if (this.applyAIDraft(card)) applied?.(); return; }
+        const draft = this.aiDraft.card as import('../schema/hiwords').HiWordsWordCard;
+        const stored = this.getStoredCard(card.id) as import('../schema/hiwords').HiWordsWordCard;
+        const modal = new Modal(this.app); modal.setTitle('Review AI fields');
+        modal.contentEl.createEl('p', { text: 'Choose the fields to apply. Existing content is unchecked by default.' });
+        const selected = new Set<string>();
+        for (const field of [...LEXICAL_FIELDS.filter(f => f.ai), { id: 'aliases', label: 'Aliases' }]) {
+            const before = field.id === 'aliases' ? stored.aliases : (stored.data as unknown as Record<string, unknown>)[field.id];
+            const after = field.id === 'aliases' ? draft.aliases : (draft.data as unknown as Record<string, unknown>)[field.id];
+            if (JSON.stringify(before) === JSON.stringify(after) || after === undefined) continue;
+            const row = modal.contentEl.createEl('details'); row.createEl('summary', { text: field.id === 'aliases' ? field.label : lexicalFieldLabel(field.id) });
+            const label = row.createEl('label', { text: 'Apply this field' }); const input = label.createEl('input', { attr: { type: 'checkbox' } });
+            const empty = !before || (Array.isArray(before) && !before.length) || (field.id === 'meanings' && !stored.data.meanings.some(m => m.translation?.trim() || m.definition?.trim()));
+            input.checked = empty; if (empty) selected.add(field.id);
+            input.onchange = () => { if (input.checked) selected.add(field.id); else selected.delete(field.id); };
+            row.createEl('pre', { text: JSON.stringify({ existing: before, proposed: after }, null, 2) });
+        }
+        modal.contentEl.createEl('button', { text: 'Cancel' }).onclick = () => modal.close();
+        modal.contentEl.createEl('button', { text: 'Apply selected fields', cls: 'mod-cta' }).onclick = () => { if (this.applyAIDraft(card, selected)) { modal.close(); applied?.(); } };
+        modal.open();
+    }
+
+    private applyAIDraft(card: HiWordsCard, fields?: ReadonlySet<string>): boolean {
+        if (!this.aiDraft || this.aiDraft.cardId !== card.id) return false;
         const storedCard = this.getStoredCard(card.id);
-        if (!storedCard) return;
-        const appliedCard = this.cloneCard(this.aiDraft.card);
+        if (!storedCard) return false;
+        if (this.aiDraft.policy !== undefined && this.document.kind === 'hiwords' && this.aiDraft.policy !== JSON.stringify(this.document.pack.lexicalFields || {})) { new Notice('Field settings changed. Generate a new draft.'); return false; }
+        if (JSON.stringify(storedCard) !== this.aiDraft.original) {
+            new Notice('This card changed after generation started. Your changes are saved. Discard this draft and generate again.');
+            return false;
+        }
+        const appliedCard = fields && this.document.kind === 'hiwords' && this.document.pack.cardKind === 'language.word'
+            ? applyLexicalDraft(storedCard as import('../schema/hiwords').HiWordsWordCard, this.aiDraft.card as import('../schema/hiwords').HiWordsWordCard, fields)
+            : this.cloneCard(this.aiDraft.card);
         const cardIndex = this.document.kind === 'hiwords'
             ? this.document.pack.cards.findIndex(item => item.id === card.id)
             : -1;
-        if (cardIndex < 0 || this.document.kind !== 'hiwords') return;
+        if (cardIndex < 0 || this.document.kind !== 'hiwords') return false;
         this.document.pack.cards[cardIndex] = appliedCard;
         this.aiDraft = null;
         this.markChanged(appliedCard);
@@ -869,6 +964,7 @@ export class HiWordsFileView extends TextFileView {
         this.renderCardPreview(appliedCard);
         this.renderValidation();
         new Notice('AI content applied.');
+        return true;
     }
 
     private discardAIDraft(): void {
@@ -893,7 +989,9 @@ export class HiWordsFileView extends TextFileView {
     private getEditorModuleOrder(card: HiWordsCard): HiWordsEditorModule[] {
         if (this.document.kind !== 'hiwords') return [];
         const kind = this.document.pack.cardKind;
-        const definitions = getHiWordsEditorModules(kind, this.document.pack.fields);
+        const definitions = getHiWordsEditorModules(kind, this.document.pack.fields, this.document.pack.lexicalFields);
+        // Language navigation comes from the shared field catalog, not the retired five-section layout.
+        if (kind === 'language.word') return definitions.map(item => item.id);
         const stored = this.document.pack.display?.moduleOrder;
         const valid = Array.isArray(stored)
             ? stored.filter((value): value is HiWordsEditorModule =>
@@ -911,6 +1009,7 @@ export class HiWordsFileView extends TextFileView {
             this.document.pack.display?.moduleOrder,
             this.document.pack.fields
         );
+        if (this.document.pack.cardKind === 'language.word') return sections.map(section => section.id);
         const sectionByModule = new Map(sections.map(section => [section.editorModule, section.id]));
         return this.getEditorModuleOrder(card)
             .map(module => sectionByModule.get(module))

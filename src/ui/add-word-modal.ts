@@ -383,7 +383,8 @@ export class AddWordModal extends Modal {
                         // 添加模式：调用添加词汇到 Canvas 的方法
                         success = await addVocabularyWord(this.plugin, selectedBook, {
                             word: finalWord, definition, aliases,
-                            lexical: definition === this.prefilledDefinition && finalWord === this.lexical?.text ? this.lexical : undefined,
+                            lexical: finalWord === this.lexical?.text ? this.lexical : undefined,
+                            originalDefinition: this.prefilledDefinition,
                         }, colorValue);
 
                         // 关闭加载提示

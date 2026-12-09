@@ -1,3 +1,4 @@
+import { normalizeBookmarks } from './lexical/bookmarks';
 import { DEFAULT_SETTINGS } from './settings';
 import { LEGACY_TRANSLATE_PROMPT, STRUCTURED_TRANSLATE_PROMPT } from './services/translation-prompt';
 import { AI_PROVIDERS, defaultAIProfile } from './services/ai-profiles';
@@ -53,7 +54,13 @@ export function normalizeStoredSettings(data: unknown): NormalizedSettings {
         settings: {
             ...DEFAULT_SETTINGS,
             ...stored,
+            favorites: normalizeBookmarks(stored.favorites),
+            favoritesMigrationVersion: stored.favoritesMigrationVersion === 1 ? 1 : 0,
             hidictPath: typeof stored.hidictPath === 'string' ? stored.hidictPath : '',
+            mdxFolder: typeof stored.mdxFolder === 'string' ? stored.mdxFolder
+                : typeof stored.mdxPath === 'string' && stored.mdxPath.includes('/')
+                    ? stored.mdxPath.slice(0, stored.mdxPath.lastIndexOf('/')) : '',
+            mdxPath: typeof stored.mdxPath === 'string' ? stored.mdxPath : '',
             aiService,
             aiProfiles,
             aiDefinition: {

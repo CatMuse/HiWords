@@ -1,11 +1,13 @@
+import { LEXICAL_USAGE_GUIDANCE } from '../lexical/field-catalog';
 export const LEGACY_TRANSLATE_PROMPT = 'Translate the following text to {{to}}. Only return the translation, no explanation.\n\nText: {{text}}';
 
 export const TRANSLATION_OUTPUT_FORMAT = `Return exactly one JSON object, without Markdown fences or additional prose.
 For a word, phrase or term use the shared lexical fields:
-{"kind":"word","text":"original selection","language":"en","translationLanguage":"target language code","itemType":"word|phrase|term","meanings":[{"partsOfSpeech":["noun"],"translation":"target-language meaning","definition":"optional explanation in the source language"}],"examples":[{"text":"source-language example","translation":"target-language translation"}],"phrases":[{"type":"collocation","text":"common collocation","translation":"meaning","examples":[{"text":"example","translation":"translation"}]}],"usage":{"notes":["usage guidance"],"commonMistakes":["common mistake"]}}
+{"kind":"word","text":"original selection","language":"en","translationLanguage":"target language code","itemType":"word|phrase|term","meanings":[{"partsOfSpeech":["noun"],"translation":"target-language meaning","definition":"optional explanation in the source language","grammar":["optional grammar label"],"register":["optional register"],"domains":["optional domain"]}],"examples":[{"text":"source-language example","translation":"target-language translation"}],"phrases":[{"type":"collocation","text":"common collocation","translation":"meaning","examples":[{"text":"example","translation":"translation"}]}],"tip":"concise practical usage guidance","usageNote":"optional explanatory notes, distinctions, regional differences or usage cautions"}
 For a sentence or passage use:
 {"kind":"sentence","text":"original selection","translation":"natural target-language translation","keyPhrases":[{"text":"phrase in selection","translation":"meaning here"}],"structure":"optional structure explanation","explanation":"optional reading note"}
 Keep text identical to the selection. Omit missing optional fields; do not use null.
+${LEXICAL_USAGE_GUIDANCE}
 translation always contains the target-language meaning; definition always explains in the source language.
 Each meaning needs translation or definition. Use unknown for unknown part of speech; never treat an unknown word as a phrase.
 Valid partsOfSpeech: noun, verb, adjective, adverb, pronoun, preposition, conjunction, determiner, interjection, numeral, auxiliary, modal, phrase, unknown.

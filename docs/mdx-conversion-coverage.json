@@ -1,0 +1,97 @@
+{
+  "sha256": "b74a2a7b7bf9e2abca957ca909b376d5c14cdab6a037b100f7a42719dd0726d4",
+  "keys": 221677,
+  "checked": 222955,
+  "complete": 178780,
+  "inflections": 44175,
+  "unknown": 0,
+  "invalid": 0,
+  "multiCandidates": 1288,
+  "fields": {
+    "id": 178780,
+    "text": 178780,
+    "identity": 178780,
+    "language": 178780,
+    "translationLanguage": 178780,
+    "itemType": 178780,
+    "cefr": 109603,
+    "phonetics": 88781,
+    "meanings": 178780,
+    "examples": 29764,
+    "relations": 13978,
+    "frequency": 15616,
+    "sources": 178780,
+    "examTags": 7404,
+    "tip": 747,
+    "phrases": 5071,
+    "phraseType": 20727,
+    "usageNote": 12544,
+    "forms": 27480,
+    "syllables": 83006,
+    "derivedWords": 64690,
+    "morphology": 43499,
+    "standardForm": 1876
+  },
+  "examples": {
+    "unknown": [],
+    "invalid": [],
+    "multiple": [
+      {
+        "word": "a twist of fate",
+        "candidates": [
+          "a twist of fate · phrase (1)",
+          "a twist of fate · collocation (2)"
+        ]
+      },
+      {
+        "word": "abandoned",
+        "candidates": [
+          "abandoned · core (1)",
+          "abandoned · inflection (2)"
+        ]
+      },
+      {
+        "word": "abiding",
+        "candidates": [
+          "abiding · core (1)",
+          "abiding · inflection (2)"
+        ]
+      },
+      {
+        "word": "absorbing",
+        "candidates": [
+          "absorbing · core (1)",
+          "absorbing · inflection (2)"
+        ]
+      },
+      {
+        "word": "accepted",
+        "candidates": [
+          "accepted · core (1)",
+          "accepted · inflection (2)"
+        ]
+      },
+      {
+        "word": "accomplished",
+        "candidates": [
+          "accomplished · core (1)",
+          "accomplished · inflection (2)"
+        ]
+      },
+      {
+        "word": "accounting",
+        "candidates": [
+          "accounting · core (1)",
+          "accounting · inflection (2)"
+        ]
+      },
+      {
+        "word": "accused",
+        "candidates": [
+          "accused · core (1)",
+          "accused · inflection (2)"
+        ]
+      }
+    ]
+  }
+}

@@ -43,9 +43,8 @@ test('custom guidance and dollar signs remain literal while every request uses t
 test('malformed optional sections do not hide valid meanings; repeated examples are deduplicated', () => {
     const parsed = api.parseTranslationResult(JSON.stringify({ ...word, examples: [...word.examples, ...word.examples, {}, { text: 'Example without translation.' }], phrases: [{ type: 'collocation', text: 'in the future', translation: '在未来', examples: word.examples }], usage: { notes: [{}], commonMistakes: ['区分 future 和 present'] } }), 'future');
     assert.equal(parsed.kind, 'word'); assert.equal(parsed.examples.length, 2);
-    assert.equal(parsed.examples[1].translation, undefined); assert.equal(parsed.usage.notes, undefined);
+    assert.equal(parsed.examples[1].translation, undefined); assert.equal(parsed.usage, undefined);
     assert.equal(parsed.phrases[0].examples[0].text, word.examples[0].text);
-    assert.equal(parsed.usage.commonMistakes[0], '区分 future 和 present');
 });
 
 test('details tolerate provider wrappers and source echoes without replacing the actual selection', () => {

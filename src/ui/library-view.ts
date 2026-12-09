@@ -1,3 +1,6 @@
+import { FAVORITES_SOURCE, favoriteEntryOf } from '../lexical/bookmarks';
+import { createFavoriteButton } from './favorite-button';
+import { dictText } from '../dictionary/text';
 import { App, ItemView, MarkdownRenderer, Modal, Notice, setIcon, WorkspaceLeaf } from 'obsidian';
 import type HiWordsPlugin from '../../main';
 import type { CardDisplaySection, VocabularyBook, VocabularyBookDisplaySettings, WordDefinition } from '../utils';
@@ -307,6 +310,7 @@ export class HiWordsLibraryView extends ItemView {
         this.detailEl = null;
 
         const enabledBooks = this.plugin.settings.vocabularyBooks.filter(book => book.enabled);
+        if (!this.selectedBookPath && !enabledBooks.length && this.plugin.favoritesService.all().length) this.selectedBookPath = FAVORITES_SOURCE;
         if (!this.selectedBookPath && enabledBooks.length > 0) {
             this.selectedBookPath = enabledBooks[0].path;
         }
@@ -417,6 +421,9 @@ export class HiWordsLibraryView extends ItemView {
     private async renderBookList(container: HTMLElement) {
         const aside = container.createDiv({ cls: 'hi-words-library-books' });
         aside.createEl('h3', { text: t('library.books') });
+        const favorites = aside.createEl('button', { cls: `hi-words-library-collection-filter${this.selectedBookPath === FAVORITES_SOURCE ? ' is-selected' : ''}`, attr: { type: 'button', 'aria-pressed': String(this.selectedBookPath === FAVORITES_SOURCE) } });
+        setIcon(favorites, 'star'); favorites.createSpan({ text: `${dictText('favorites')} (${this.plugin.favoritesService.all().length})` });
+        favorites.onclick = () => { this.selectedBookPath = FAVORITES_SOURCE; this.resetVisibleWords(); void this.render(); };
 
         if (this.plugin.settings.vocabularyBooks.length === 0) {
             aside.createDiv({ cls: 'hi-words-library-empty', text: t('settings.no_vocabulary_books') });
@@ -459,7 +466,7 @@ export class HiWordsLibraryView extends ItemView {
             void this.loadMoreWordsIfNeeded();
         };
 
-        const book = this.plugin.settings.vocabularyBooks.find(item => item.path === this.selectedBookPath);
+        const book = this.selectedBookPath === FAVORITES_SOURCE ? { path: FAVORITES_SOURCE, name: dictText('favorites'), enabled: true } : this.plugin.settings.vocabularyBooks.find(item => item.path === this.selectedBookPath);
         if (!book) {
             section.createDiv({ cls: 'hi-words-library-empty', text: t('library.select_book') });
             return;
@@ -469,7 +476,7 @@ export class HiWordsLibraryView extends ItemView {
         const header = section.createDiv({ cls: 'hi-words-library-detail-header' });
         const title = header.createDiv();
         title.createEl('h3', { text: book.name });
-        title.createEl('p', { text: book.path });
+        title.createEl('p', { text: book.path === FAVORITES_SOURCE ? dictText('bookmarksDescription') : book.path });
         if (book.path.endsWith('.hiwords')) {
             const displaySections = this.getAvailableDisplaySections(await this.getRawDefinitions(book.path));
             const detailActions = header.createDiv({ cls: 'hi-words-library-actions' });
@@ -511,7 +518,7 @@ export class HiWordsLibraryView extends ItemView {
             this.scheduleRender();
         };
 
-        const statusSelect = filters.createEl('select');
+        const statusSelect = filters.createEl('select', { attr: { 'aria-label': t('library.all_statuses') } });
         this.addOption(statusSelect, 'all', t('library.all_statuses'), this.statusFilter);
         this.addOption(statusSelect, 'learning', t('library.learning'), this.statusFilter);
         this.addOption(statusSelect, 'mastered', t('library.mastered'), this.statusFilter);
@@ -523,7 +530,7 @@ export class HiWordsLibraryView extends ItemView {
             });
         };
 
-        const typeSelect = filters.createEl('select');
+        const typeSelect = filters.createEl('select', { attr: { 'aria-label': t('library.all_types') } });
         this.addOption(typeSelect, 'all', t('library.all_types'), this.typeFilter);
         this.addOption(typeSelect, 'word', 'Word', this.typeFilter);
         this.addOption(typeSelect, 'phrase', 'Phrase', this.typeFilter);
@@ -577,7 +584,7 @@ export class HiWordsLibraryView extends ItemView {
             return;
         }
 
-        const book = this.plugin.settings.vocabularyBooks.find(item => item.path === this.selectedBookPath);
+        const book = this.selectedBookPath === FAVORITES_SOURCE ? { path: FAVORITES_SOURCE, name: dictText('favorites'), enabled: true } : this.plugin.settings.vocabularyBooks.find(item => item.path === this.selectedBookPath);
         if (!book) {
             await this.render();
             return;
@@ -594,7 +601,7 @@ export class HiWordsLibraryView extends ItemView {
             if (distanceToBottom > 160) return;
         }
 
-        const book = this.plugin.settings.vocabularyBooks.find(item => item.path === this.selectedBookPath);
+        const book = this.selectedBookPath === FAVORITES_SOURCE ? { path: FAVORITES_SOURCE, name: dictText('favorites'), enabled: true } : this.plugin.settings.vocabularyBooks.find(item => item.path === this.selectedBookPath);
         if (!book) return;
 
         const definitions = await this.getBookStudyDefinitions(book.path);
@@ -711,7 +718,11 @@ export class HiWordsLibraryView extends ItemView {
         }
 
         const actions = row.createDiv({ cls: 'hi-words-library-actions' });
-        if (definition.source.endsWith('.hiwords') && definition.card) {
+        const bookmarkEntry = favoriteEntryOf(definition);
+        if (bookmarkEntry) createFavoriteButton(this.plugin, bookmarkEntry, actions);
+        if (definition.bookmarkOnly) {
+            this.addCardAction(actions, 'book-plus', dictText('addToVocabulary'), () => this.plugin.addOrEditWord(definition.word, '', definition.definition, bookmarkEntry));
+        } else if (definition.source.endsWith('.hiwords') && definition.card) {
             this.addCardAction(actions, 'lucide-pen', t('library.edit_word'), () => {
                 this.removeTooltip();
                 void this.plugin.openHiWordsDefinition(definition).catch(error => {
@@ -1139,6 +1150,7 @@ export class HiWordsLibraryView extends ItemView {
     }
 
 	private getBookType(book: VocabularyBook): string {
+		if (book.path === FAVORITES_SOURCE) return dictText('favorites');
 		if (book.path.endsWith('.hiwords')) return '.hiwords';
 		if (book.path.endsWith('.canvas')) return '.canvas';
 		return 'file';

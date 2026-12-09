@@ -22,10 +22,13 @@ export function parseAiLexicalContent(value: unknown): LexicalContent | null {
         if (!Array.isArray(item.partsOfSpeech) || !item.partsOfSpeech.length || !item.partsOfSpeech.every(pos => typeof pos === 'string')) return [];
         const translation = text(item.translation), definition = text(item.definition);
         if (!translation && !definition) return [];
-        return [{ id: lexicalId('meaning'), partsOfSpeech: (strings(item.partsOfSpeech) || ['unknown']).map(normalizePartOfSpeech), translation, definition }];
+        return [{ id: lexicalId('meaning'), partsOfSpeech: (strings(item.partsOfSpeech) || ['unknown']).map(normalizePartOfSpeech), translation, definition, grammar: strings(item.grammar), register: strings(item.register), domains: strings(item.domains) }];
     });
     if (!meanings.length) return null;
     const content: LexicalContent = { language: text(value.language) || 'en', translationLanguage: text(value.translationLanguage) || 'zh-CN', itemType: value.itemType === 'phrase' || value.itemType === 'term' ? value.itemType : 'word', meanings };
+    content.cefr = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'].includes(String(value.cefr)) ? String(value.cefr) : undefined;
+    if (content.cefr) content.cefrEstimated = true;
+    content.topic = text(value.topic); content.tip = text(value.tip); content.usageNote = text(value.usageNote);
     if (record(value.phonetics)) content.phonetics = { us: text(value.phonetics.us), uk: text(value.phonetics.uk), unclassified: text(value.phonetics.unclassified) };
     content.examples = examples(value.examples);
     content.forms = records(value.forms).flatMap(item => {
@@ -38,14 +41,7 @@ export function parseAiLexicalContent(value: unknown): LexicalContent | null {
     content.phrases = records(value.phrases).flatMap(item => {
         const source = text(item.text); return source ? [{ id: lexicalId('phrase'), text: source, type: item.type === 'collocation' ? 'collocation' as const : 'phrase' as const, translation: text(item.translation), examples: examples(item.examples) }] : [];
     });
-    if (record(value.usage)) content.usage = { register: strings(value.usage.register), patterns: strings(value.usage.patterns), notes: strings(value.usage.notes), commonMistakes: strings(value.usage.commonMistakes) };
-    if (record(value.morphology)) content.morphology = {
-        explanation: text(value.morphology.explanation), components: records(value.morphology.components).flatMap(item => {
-            const form = text(item.form); return form ? [{ type: text(item.type) || 'other', form, meaning: text(item.meaning) }] : [];
-        }),
-    };
     content.relations = records(value.relations).flatMap(item => { const target = text(item.target); return target ? [{ type: text(item.type) || 'related', target, note: text(item.note) }] : []; });
-    content.memory = records(value.memory).flatMap(item => { const source = text(item.text); return source ? [{ type: text(item.type) || 'mnemonic', text: source }] : []; });
     return compactLexicalValue(content);
 }
 
@@ -53,7 +49,7 @@ export function parseAiLexicalContent(value: unknown): LexicalContent | null {
 export function compactLexicalValue<T>(value: T): T {
     if (Array.isArray(value)) return value.map(compactLexicalValue) as unknown as T;
     if (!record(value)) return value;
-    const optional = new Set(['phonetics', 'translation', 'definition', 'us', 'uk', 'unclassified', 'sourceLabels', 'sourceIds', 'examples', 'forms', 'derivedWords', 'phrases', 'usage', 'morphology', 'relations', 'memory', 'sources', 'aliases', 'register', 'patterns', 'notes', 'commonMistakes', 'components', 'explanation', 'meaning', 'note', 'url', 'version', 'license', 'provider', 'model', 'meaningId']);
+    const optional = new Set(['standardForm', 'phraseType', 'identity', 'syllables', 'stress', 'examTags', 'grammar', 'register', 'domains', 'upstreamId', 'cefr', 'topic', 'tip', 'usageNote', 'phonetics', 'translation', 'definition', 'us', 'uk', 'unclassified', 'sourceLabels', 'sourceIds', 'examples', 'forms', 'derivedWords', 'phrases', 'usage', 'morphology', 'relations', 'memory', 'sources', 'aliases', 'register', 'patterns', 'notes', 'commonMistakes', 'components', 'explanation', 'meaning', 'note', 'url', 'version', 'license', 'provider', 'model', 'meaningId']);
     const result: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value)) {
         const next = compactLexicalValue(item);

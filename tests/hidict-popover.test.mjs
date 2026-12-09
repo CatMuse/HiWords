@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from 'esbuild';
 const bundle = await build({
-    stdin: { contents: `export {SelectionTranslatePopover} from './src/ui/selection-translate-popover'; export {AiDetailPanel} from './src/ui/ai-detail-panel'; export {aiDetailPosition} from './src/ui/ai-detail-position'; export {clampAiDetailRect} from './src/ui/ai-detail-interactions'; export {DEFAULT_SETTINGS} from './src/settings';`, resolveDir: process.cwd() },
+    stdin: { contents: `export {renderLearningAIAction} from './src/ui/learning-ai-action'; export {SelectionTranslatePopover} from './src/ui/selection-translate-popover'; export {AiDetailPanel} from './src/ui/ai-detail-panel'; export {aiDetailPosition} from './src/ui/ai-detail-position'; export {clampAiDetailRect} from './src/ui/ai-detail-interactions'; export {DEFAULT_SETTINGS} from './src/settings';`, resolveDir: process.cwd() },
     bundle: true, write: false, platform: 'node', format: 'esm',
     plugins: [{ name: 'obsidian', setup(b) {
         b.onResolve({ filter: /^obsidian$/ }, () => ({ path: 'obsidian', namespace: 'mock' }));
-        b.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ contents: `export class Component { cleanups=[]; addChild() {} removeChild(child) {child.cleanups.splice(0).forEach(fn=>fn())} register(fn){this.cleanups.push(fn)} registerDomEvent(target,name,fn,options) {target.addEventListener(name,fn,options);this.register(()=>target.removeEventListener(name,fn,options))} } export class View {} export class MarkdownView extends View {} export class App {} export const normalizePath = path => path; export const getLanguage = () => 'en'; export const setIcon = () => {}; export const requestUrl = () => { throw Error('Unexpected AI request'); };` }));
+        b.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ contents: `export class Component { cleanups=[]; addChild() {} removeChild(child) {child.cleanups.splice(0).forEach(fn=>fn())} register(fn){this.cleanups.push(fn)} registerDomEvent(target,name,fn,options) {target.addEventListener(name,fn,options);this.register(()=>target.removeEventListener(name,fn,options))} } export class TFile {} export class Modal {} export class Notice {} export class View {} export class MarkdownView extends View {} export class App {} export const normalizePath = path => path; export const getLanguage = () => 'en'; export const setIcon = () => {}; export const requestUrl = () => { throw Error('Unexpected AI request'); };` }));
     } }],
 });
 const api = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
@@ -27,6 +27,7 @@ class Element {
     addEventListener(k, v) { this.listeners[k] = v; }
     removeEventListener(k, v) { if (this.listeners[k] === v) delete this.listeners[k]; }
     closest(tag) { return this.tag === tag ? this : this.parentNode?.closest(tag); }
+    querySelector(selector) { return selector === 'iframe' ? this.all('iframe')[0] : undefined; }
     focus() { this.focused = true; }
     fire(name, event = {}) { if (!this.disabled) this.listeners[name]?.({ target: this, stopPropagation() {}, preventDefault() {}, ...event }); }
     contains(child) { return this === child || this.children.some(c => c.contains(child)); }
@@ -201,7 +202,7 @@ test('native and external selection entries ignore symbols and identifiers even 
 });
 
 test('simple translation stays compact; explicit AI click opens details and saves only meanings', async () => {
-    const f = fixture(async () => []); f.plugin.settings.selectionTranslate.enabled = true;
+    const f = fixture(async () => []); f.plugin.settings.selectionTranslate.enabled = true; f.plugin.settings.hidictPath = '';
     f.popover.translationService.translate = async () => '未来';
     f.popover.detailPanel = new api.AiDetailPanel(f.plugin);
     let calls = 0;
@@ -220,7 +221,7 @@ test('simple translation stays compact; explicit AI click opens details and save
     assert.equal(f.body.find('hi-words-card-sense-translation').textContent, '<script>未来</script>');
     assert.equal(f.body.all('script').length, 0);
     assert.equal(f.body.find('hi-words-card-phrase-translation').textContent, '在未来');
-    f.body.all('button').find(button => button.attributes['aria-label'] === 'Add word').fire('click');
+    f.body.all('button').find(button => button.attributes['aria-label'] === 'Add to vocabulary').fire('click');
     assert.deepEqual(f.added[0].slice(0, 3), ['future', 'Some context.', 'n. <script>未来</script>']); assert.equal(f.added[0][3].meanings[0].translation, '<script>未来</script>');
 });
 
@@ -229,7 +230,9 @@ test('local dictionary hits offer AI details without automatic AI or enabling se
     f.popover.detailPanel = new api.AiDetailPanel(f.plugin); let calls = 0;
     f.popover.detailPanel.service.translateDetailed = async () => { calls++; throw Error('offline'); };
     f.popover.showSelection('future', f.context); await flush(); assert.equal(calls, 0);
-    f.body.find('hi-words-ai-detail-button').fire('click'); await flush(); assert.equal(calls, 1);
+    assert.equal(f.body.find('hi-words-ai-detail-button'), undefined);
+    f.body.find('hi-words-lookup-details').fire('click'); await flush();
+    f.body.find('hi-words-detail-tab-ai').fire('click'); await flush(); assert.equal(calls, 1);
     assert.equal(f.body.find('hi-words-ai-detail-summary').textContent, 'n. 未来');
     assert.equal(f.body.find('hi-words-ai-detail-error').textContent, 'offline');
     f.popover.detailPanel.service.translateDetailed = async () => JSON.stringify({ kind: 'word', text: 'future', meanings: [{ partsOfSpeech: ['noun'], translation: '未来' }] });
@@ -270,7 +273,7 @@ test('invalid detail output retries and stale source closure invalidates the pan
     const context = { document: f.context.document, owner: f.owner, sentence: 'context', baseDefinition: '原释义', isCurrent: () => current };
     panel.open('future', context); await flush();
     assert.equal(f.body.find('hi-words-ai-detail-summary').hidden, undefined);
-    assert.equal(f.body.all('button').find(button => button.attributes['aria-label'] === 'Add word').disabled, true);
+    assert.equal(f.body.all('button').find(button => button.attributes['aria-label'] === 'Add to vocabulary').disabled, true);
     f.body.all('button').find(button => button.textContent === 'Retry').fire('click'); await flush(); assert.equal(calls, 2);
     panel.closeForOwner(f.owner); assert.equal(f.body.children.length, 1);
     current = false; panel.closeForOwner(f.owner); assert.equal(f.body.children.length, 0);
@@ -292,26 +295,27 @@ test('usable detailed sentence and prose replies display without retry and save 
     assert.equal(f.body.find('hi-words-ai-detail-error'), undefined);
     assert.equal(f.body.find('hi-words-ai-translation').textContent, prose);
     assert.equal(f.body.find('hi-words-ai-detail-summary').hidden, false);
-    f.body.all('button').find(button => button.attributes['aria-label'] === 'Add word').fire('click');
+    f.body.all('button').find(button => button.attributes['aria-label'] === 'Add to vocabulary').fire('click');
     assert.deepEqual(f.added[0].slice(0, 3), [selection, 'context', context.baseDefinition]);
     panel.close(); panel.open(selection, { ...context, baseDefinition: undefined }); await flush();
-    assert.equal(f.body.all('button').find(button => button.attributes['aria-label'] === 'Add word').disabled, true);
+    assert.equal(f.body.all('button').find(button => button.attributes['aria-label'] === 'Add to vocabulary').disabled, true);
     panel.close();
 });
 
 test('field-based details render phrase cards, sentence sections and omit absent fields', async () => {
     const f = fixture(async () => []); const panel = new api.AiDetailPanel(f.plugin);
     const context = { document: f.context.document, sentence: 'context', isCurrent: () => true };
-    panel.service.translateDetailed = async () => JSON.stringify({ kind: 'word', itemType: 'phrase', meanings: [{ partsOfSpeech: ['phrase'], translation: '根据你的需求调整' }], phrases: [{ type: 'collocation', text: 'adapt to needs', translation: '适应需求' }], examples: [{ text: '<img src=x>', translation: '安全文本' }], usage: { notes: ['定制产品'], commonMistakes: ['注意介词 to'] } });
+    panel.service.translateDetailed = async () => JSON.stringify({ kind: 'word', itemType: 'phrase', meanings: [{ partsOfSpeech: ['phrase'], translation: '根据你的需求调整' }], phrases: [{ type: 'collocation', text: 'adapt to needs', translation: '适应需求' }], examples: [{ text: '<img src=x>', translation: '安全文本' }], tip: '定制产品', usageNote: '注意介词 to' });
     panel.open('adapt to your needs', context); await flush();
     assert.equal(f.body.find('hi-words-ai-result').attributes['data-kind'], 'phrase');
     assert.equal(f.body.find('hi-words-ai-type'), undefined);
-    assert.equal(f.body.find('hi-words-ai-detail-title').textContent, 'AI explanation');
+    assert.equal(f.body.find('hi-words-ai-detail-title'), undefined);
+    assert.ok(f.body.find('hi-words-ai-detail-source').parentNode.className.includes('hi-words-ai-detail-heading'));
     assert.equal(f.body.find('hi-words-ai-detail-source').textContent, 'adapt to your needs');
     assert.equal(f.body.find('hi-words-ai-detail-disclosure'), undefined);
-    assert.equal(f.body.find('hi-words-structured-section-title').textContent, 'Definition');
-    assert.equal(f.body.find('hi-words-card-usage-note').textContent, '定制产品'); assert.equal(f.body.find('hi-words-card-mistake-note').textContent, '注意介词 to'); assert.equal(f.body.all('img').length, 0);
-    f.body.all('button').find(button => button.attributes['aria-label'] === 'Add word').fire('click');
+    assert.equal(f.body.find('hi-words-structured-section-title').textContent, 'Meanings');
+    assert.equal(f.body.find('hi-words-card-usage-note').textContent, '定制产品'); assert.equal(f.body.find('hi-words-card-usage-notes').textContent, '注意介词 to'); assert.equal(f.body.all('img').length, 0);
+    f.body.all('button').find(button => button.attributes['aria-label'] === 'Add to vocabulary').fire('click');
     assert.deepEqual(f.added[0].slice(0, 3), ['adapt to your needs', 'context', 'phr. 根据你的需求调整']);
     panel.close();
     panel.service.translateDetailed = async () => JSON.stringify({ kind: 'sentence', translation: '你可以调整它们。', keyPhrases: [{ text: 'shape them', translation: '调整它们' }], structure: '主语 + can + 动词原形' });
@@ -324,22 +328,19 @@ test('field-based details render phrase cards, sentence sections and omit absent
     panel.close();
 });
 
-test('details start pinned; unpin permits outside dismissal while internal clicks and repinning retain the panel', async () => {
+test('details use a close button, remain open during outside reading clicks, and still support Escape', async () => {
     const f = fixture(async () => []), panel = new api.AiDetailPanel(f.plugin), doc = f.context.document;
     let calls = 0;
     panel.service.translateDetailed = async () => { calls++; return '可用说明'; };
     const context = { document: doc, sentence: 'context', isCurrent: () => true };
     panel.open('future', context); await flush();
-    const root = f.body.find('hi-words-ai-detail-panel'), pin = f.body.find('hi-words-ai-detail-pin');
-    assert.equal(pin.attributes['aria-pressed'], 'true');
+    const root = f.body.find('hi-words-ai-detail-panel'), close = f.body.find('hi-words-ai-detail-close');
+    assert.equal(close.attributes['aria-label'], 'Close');
+    assert.equal(f.body.find('hi-words-ai-detail-pin'), undefined);
     doc.fire('pointerdown', { target: f.body }); assert.equal(root.isConnected, true);
-    pin.fire('click'); assert.equal(pin.attributes['aria-pressed'], 'false');
-    doc.fire('pointerdown', { target: f.body.find('hi-words-ai-translation') }); assert.equal(root.isConnected, true);
-    pin.fire('click'); doc.fire('pointerdown', { target: f.body }); assert.equal(root.isConnected, true);
-    pin.fire('click'); doc.fire('pointerdown', { target: f.body }); assert.equal(root.isConnected, false);
+    close.fire('click'); assert.equal(root.isConnected, false);
     assert.equal(doc.listenerCount(), 0); assert.equal(doc.defaultView.listenerCount(), 0); assert.equal(calls, 1);
     panel.open('future', context); await flush();
-    assert.equal(f.body.find('hi-words-ai-detail-pin').attributes['aria-pressed'], 'true');
     doc.fire('keydown', { key: 'Escape' }); assert.equal(f.body.children.length, 0);
 });
 
@@ -372,10 +373,96 @@ test('header buttons do not start drags and closing during drag removes document
     panel.open('future', { document: doc, sentence: '', isCurrent: () => true }); await flush();
     const root = f.body.find('hi-words-ai-detail-panel'), header = f.body.find('hi-words-ai-detail-header');
     const startLeft = root.style.left;
-    header.fire('pointerdown', { target: f.body.find('hi-words-ai-detail-pin'), button: 0, pointerId: 1, clientX: 600, clientY: 100 });
+    header.fire('pointerdown', { target: f.body.find('hi-words-ai-detail-close'), button: 0, pointerId: 1, clientX: 600, clientY: 100 });
     doc.fire('pointermove', { pointerId: 1, clientX: 0, clientY: 0 }); assert.equal(root.style.left, startLeft);
     header.fire('pointerdown', { button: 0, pointerId: 2, clientX: 600, clientY: 100 });
     assert.ok(root.className.includes('is-dragging')); panel.close();
     assert.equal(doc.listenerCount(), 0); assert.equal(doc.defaultView.listenerCount(), 0);
     assert.ok(!root.className.includes('is-dragging'));
+});
+
+
+test('a collected word opens the shared AI panel only on a current explicit click, even with automatic translation off', async () => {
+    const f = fixture(async () => []);
+    f.plugin.settings.selectionTranslate.enabled = false;
+    f.popover.detailPanel = new api.AiDetailPanel(f.plugin);
+    let requests = 0, closed = 0;
+    f.popover.detailPanel.service.translateDetailed = async (text, sentence) => {
+        requests++; assert.equal(text, 'futures'); assert.equal(sentence, 'We trade futures.');
+        return JSON.stringify({ kind: 'word', text, meanings: [{ partsOfSpeech: ['noun'], translation: '期货' }] });
+    };
+    const actions = f.body.createDiv();
+    const context = { ...f.context, sentence: 'We trade futures.', baseDefinition: '未来' };
+    api.renderLearningAIAction(actions, {
+        definition: { word: 'future', source: 'words.canvas' }, text: 'futures', context,
+        open: (text, ctx) => f.popover.openAIExplanation(text, ctx), closePreview: () => { closed++; actions.remove(); },
+    });
+    assert.equal(requests, 0);
+    actions.find('hi-words-ai-detail-button').fire('click'); await flush();
+    assert.equal(requests, 1); assert.equal(closed, 1);
+    assert.equal(f.body.find('hi-words-ai-reading-sentence').textContent, context.sentence);
+    assert.equal(f.body.find('hi-words-ai-reading-context').tag, 'details');
+    assert.equal(f.body.find('hi-words-card-sense-translation').textContent, '期货');
+    f.popover.updateSettings(); assert.equal(f.body.find('hi-words-ai-detail-panel'), undefined);
+});
+test('learning AI actions reject a stale page and exclude non-language cards', () => {
+    const f = fixture(async () => []); const actions = f.body.createDiv(); let requests = 0;
+    const context = { ...f.context, isCurrent: () => false };
+    const options = { definition: { word: 'future' }, text: 'future', context, open: () => requests++, closePreview: () => requests++ };
+    api.renderLearningAIAction(actions, options);
+    actions.find('hi-words-ai-detail-button').fire('click'); assert.equal(requests, 0);
+    actions.empty();
+    for (const cardKind of ['knowledge.person', 'knowledge.concept', 'custom']) {
+        api.renderLearningAIAction(actions, { ...options, definition: { word: 'Name', card: {}, cardKind } });
+    }
+    assert.equal(actions.children.length, 0);
+    f.popover.openAIExplanation('future', context); assert.equal(f.body.find('hi-words-ai-detail-panel'), undefined);
+});
+test('the expandable reading sentence matches the bounded text supplied to detailed translation', async () => {
+    const f = fixture(async () => []); const panel = new api.AiDetailPanel(f.plugin);
+    const sentence = '  ' + 'A'.repeat(1200) + '  ';
+    panel.service.translateDetailed = async () => JSON.stringify({ kind: 'sentence', translation: '译文' });
+    panel.open('test', { ...f.context, sentence }); await flush();
+    assert.equal(f.body.find('hi-words-ai-reading-sentence').textContent, 'A'.repeat(1000));
+});
+
+
+test('the close button invalidates a pending AI result and releases panel listeners', async () => {
+    const f = fixture(async () => []), panel = new api.AiDetailPanel(f.plugin);
+    let finish;
+    panel.service.translateDetailed = () => new Promise(resolve => { finish = resolve; });
+    panel.open('future', { ...f.context });
+    f.body.find('hi-words-ai-detail-close').fire('click');
+    finish('A late explanation'); await flush();
+    assert.equal(f.body.find('hi-words-ai-detail-panel'), undefined);
+    assert.equal(f.context.document.listenerCount(), 0);
+    assert.equal(f.context.document.defaultView.listenerCount(), 0);
+});
+
+test('MDX phrase misses stay offline and MDX errors do not fall through to legacy lookup or AI', async () => {
+    const f = fixture(async () => { throw Error('Legacy dictionary should not be queried'); });
+    f.plugin.settings.mdxPath = 'Dictionaries/test.mdx';
+    const lookedUp = [];
+    f.plugin.mdxService = { lookup: async word => { lookedUp.push(word); return { articles: [], css: '', dictionary: 'Test' }; } };
+    f.popover.showSelection('give up', f.context); await flush();
+    assert.deepEqual(lookedUp, ['give up']);
+    assert.equal(f.body.all('div').some(el => el.textContent.includes('Word not found')), true);
+    f.popover.closeForOwner(f.owner);
+    f.plugin.settings.selectionTranslate.enabled = true;
+    f.plugin.mdxService.lookup = async () => { throw Error('Unsupported MDX compression'); };
+    f.popover.showSelection('word', f.context); await flush();
+    assert.equal(f.body.find('hi-words-translate-error').all('span')[0].textContent, 'Unsupported MDX compression');
+    assert.equal(f.body.find('hi-words-translate-btn-add').disabled, true);
+});
+
+test('a late MDX lookup after the reading owner closes never remounts the popup', async () => {
+    const f = fixture(async () => { throw Error('Legacy lookup should not run'); });
+    f.plugin.settings.mdxPath = 'Dictionaries/test.mdx';
+    let finish;
+    f.plugin.mdxService = { lookup: () => new Promise(resolve => { finish = resolve; }) };
+    f.popover.showSelection('record', f.context);
+    f.popover.closeForOwner(f.owner);
+    finish({ articles: [{ word: 'record', html: '<p>记录</p>' }], css: '', dictionary: 'Test' }); await flush();
+    assert.equal(f.body.children.length, 0);
+    assert.equal(f.context.document.listenerCount(), 0);
 });

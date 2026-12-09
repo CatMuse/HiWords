@@ -28,3 +28,4 @@ data.json
 # Python tooling caches
 __pycache__/
 *.py[cod]
+.alma-snapshots

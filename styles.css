@@ -1149,7 +1149,7 @@
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: 0;
-    text-transform: uppercase;
+    text-transform: none;
 }
 
 .hi-words-structured-section-action {
@@ -1193,7 +1193,14 @@
     border-top: 1px solid color-mix(in srgb, var(--background-modifier-border) 65%, transparent);
 }
 
-.hi-words-card-sense-header,
+.hi-words-card-sense-header {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 8px;
+    min-width: 0;
+}
+
 .hi-words-card-derived-header {
     display: flex;
     flex-wrap: wrap;
@@ -1295,15 +1302,17 @@
 }
 
 .hi-words-card-form-chip {
-    gap: 6px;
+    gap: 4px 8px;
+    flex-wrap: wrap;
+    font-weight: 500;
 }
 
 .hi-words-card-form-type,
 .hi-words-card-derived-pos,
 .hi-words-card-derived-status {
-    color: var(--text-faint);
-    font-size: 10px;
-    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 400;
 }
 
 .hi-words-card-derived-list {
@@ -1324,28 +1333,11 @@
 }
 
 .hi-words-card-usage-note,
-.hi-words-card-mistake-note {
+.hi-words-card-usage-notes {
     padding: 7px 9px;
     border-radius: 6px;
     background: var(--background-secondary);
     line-height: 1.5;
-}
-
-.hi-words-card-mistake-note {
-    position: relative;
-    padding-left: 12px;
-    color: var(--text-muted);
-    font-size: 12px;
-}
-
-.hi-words-card-mistake-note::before {
-    position: absolute;
-    top: 7px;
-    bottom: 7px;
-    left: 0;
-    width: 2px;
-    background: var(--text-warning);
-    content: '';
 }
 
 .hi-words-card-memory-row {
@@ -2624,11 +2616,15 @@ button.hi-words-translate-btn:not(:disabled):hover {
 }
 
 .hi-words-library.is-narrow .hi-words-library-filters {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.hi-words-library.is-narrow .hi-words-library-filters input {
+    grid-column: 1 / -1;
 }
 
 .hi-words-library.is-narrow .hi-words-library-filters select {
-    display: none;
+    width: 100%;
 }
 
 .hi-words-library.is-narrow .hi-words-library-word-list {
@@ -2960,7 +2956,7 @@ body .hi-words-visually-hidden.hi-words-visually-hidden {
     border: 0;
     background: transparent;
     box-shadow: none;
-    color: var(--text-faint);
+    color: var(--text-muted);
 }
 
 .hi-words-tooltip .hi-words-tooltip-action:hover {
@@ -3948,6 +3944,7 @@ body.hi-words-is-resizing-columns.hi-words-is-resizing-columns.hi-words-is-resiz
 }
 
 .hi-words-file-inspector-pane {
+    min-width: 0;
     height: 100%;
     min-height: 0;
     padding: 0;
@@ -4780,117 +4777,115 @@ button.hi-words-file-empty-state svg {
     transform: none;
 }
 
-@media (max-width: 1120px) {
-    .hi-words-file-editor-layout,
-    .hi-words-file-editor-layout.is-preview-closed {
-        grid-template-columns: 220px minmax(480px, 1fr);
-    }
-
-    .hi-words-file-preview-pane {
-        position: absolute;
-        z-index: 10;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        width: min(350px, calc(100% - 220px));
-        box-shadow: var(--shadow-l);
-    }
-
-    .hi-words-file-editor-layout.is-preview-closed .hi-words-file-preview-pane {
-        display: none;
-    }
-
-    .hi-words-file-column-resizer {
-        display: none;
-    }
+/* Breakpoints follow the actual Obsidian pane, including split views. */
+.hi-words-file-editor-layout.is-narrow,
+.hi-words-file-editor-layout.is-narrow.is-preview-closed {
+    grid-template-columns: 200px minmax(0, 1fr);
 }
 
-@media (max-width: 720px) {
-    .hi-words-file-editor-layout,
-    .hi-words-file-editor-layout.is-preview-closed {
-        grid-template-columns: 1fr;
-        grid-template-rows: minmax(150px, 25vh) minmax(0, 1fr);
-    }
-
-    .hi-words-file-editor-sidebar {
-        border-right: 0;
-        border-bottom: 1px solid var(--background-modifier-border);
-    }
-
-    .hi-words-file-sidebar-controls {
-        min-height: auto;
-    }
-
-    .hi-words-file-editor-header {
-        min-height: 56px;
-        height: 56px;
-        padding: 0 16px;
-    }
-
-    .hi-words-file-editor-identity h1 {
-        font-size: var(--font-ui-medium);
-    }
-
-    .hi-words-file-editor-content {
-        padding: 20px 14px 60px;
-    }
-
-    .hi-words-file-editor-workspace {
-        padding: 16px 14px 60px;
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-
-    .hi-words-file-editor-outline {
-        position: sticky;
-        z-index: 4;
-        top: 16px;
-        max-height: none;
-        padding: 5px 0;
-        display: flex;
-        gap: 2px;
-        overflow-x: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--background-modifier-border);
-        background: var(--background-primary);
-    }
-
-    .hi-words-file-editor-outline-title {
-        display: none;
-    }
-
-    .hi-words-file-editor-outline-item {
-        flex: none;
-    }
-
-    .hi-words-file-editor-outline-item::before {
-        top: auto;
-        right: 7px;
-        bottom: 0;
-        left: 7px;
-        width: auto;
-        height: 2px;
-    }
-
-    .hi-words-file-editor-module {
-        scroll-margin-top: 48px;
-    }
-
-    .hi-words-file-inspector-pane .hi-words-file-form-grid,
-    .hi-words-file-inspector-pane .hi-words-file-inline-fields {
-        grid-template-columns: 1fr;
-    }
-
-    .hi-words-file-preview-pane {
-        top: 25vh;
-        width: 100%;
-    }
-
-    .hi-words-file-preview-panel-header {
-        min-height: 56px;
-        height: 56px;
-    }
+.hi-words-file-editor-layout.is-narrow .hi-words-file-preview-pane {
+    position: absolute;
+    z-index: 10;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(350px, 100%);
+    box-shadow: var(--shadow-l);
 }
+
+.hi-words-file-editor-layout.is-narrow.is-preview-closed .hi-words-file-preview-pane {
+    display: none;
+}
+
+.hi-words-file-editor-layout.is-narrow .hi-words-file-column-resizer {
+    display: none;
+}
+
+.hi-words-file-editor-layout.is-compact,
+.hi-words-file-editor-layout.is-compact.is-preview-closed {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(150px, 25%) minmax(0, 1fr);
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-sidebar {
+    border-right: 0;
+    border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-sidebar-controls {
+    min-height: auto;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-header {
+    min-height: 56px;
+    height: 56px;
+    padding: 0 16px;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-identity h1 {
+    font-size: var(--font-ui-medium);
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-content {
+    padding: 20px 14px 60px;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-workspace {
+    padding: 16px 14px 60px;
+    grid-template-columns: 1fr;
+    gap: 12px;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-outline {
+    position: sticky;
+    z-index: 4;
+    top: 16px;
+    max-height: none;
+    padding: 5px 0;
+    display: flex;
+    gap: 2px;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--background-modifier-border);
+    background: var(--background-primary);
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-outline-title {
+    display: none;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-outline-item {
+    flex: none;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-outline-item::before {
+    top: auto;
+    right: 7px;
+    bottom: 0;
+    left: 7px;
+    width: auto;
+    height: 2px;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-editor-module {
+    scroll-margin-top: 48px;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-inspector-pane .hi-words-file-form-grid,
+.hi-words-file-editor-layout.is-compact .hi-words-file-inspector-pane .hi-words-file-inline-fields {
+    grid-template-columns: 1fr;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-preview-pane {
+    top: 0;
+    width: 100%;
+}
+
+.hi-words-file-editor-layout.is-compact .hi-words-file-preview-panel-header {
+    min-height: 56px;
+    height: 56px;
+}
+
 body .hi-words-hidden.hi-words-hidden {
     display: none;
 }
@@ -4975,17 +4970,13 @@ body .hi-words-hidden.hi-words-hidden {
 .hi-words-word-popover[data-mode="dictionary"] .hi-words-tooltip-title-container {
     gap: 24px;
 }
-.hi-words-word-popover-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.hi-words-word-popover-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .hi-words-word-popover .hi-words-tooltip-title { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 .hi-words-word-popover .hi-words-tooltip-title[role="button"]:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 3px; border-radius: 3px; }
 .hi-words-word-popover .hi-words-tooltip-title[role="heading"] { cursor: default; }
 .hi-words-word-popover .hi-words-hidict-transcription[role="button"], .hi-words-word-popover .hi-words-tooltip-title-phonetic[role="button"] { cursor: pointer; }
 .hi-words-word-popover .hi-words-hidict-transcription[role="button"]:focus-visible, .hi-words-word-popover .hi-words-tooltip-title-phonetic[role="button"]:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 3px; border-radius: 3px; }
 .hi-words-word-popover[data-mode="translation"] .hi-words-tooltip-title { font-size: 16px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hi-words-word-popover-actions .hi-words-card-action { --hi-words-card-action-size: 32px; border-radius: 50%; color: var(--text-muted); background: color-mix(in srgb, var(--interactive-accent) 12%, var(--background-primary)); }
-.hi-words-word-popover-actions .hi-words-card-action:disabled { opacity: .4; cursor: default; }
-.hi-words-word-popover-actions .hi-words-card-action svg { color: inherit; stroke: currentColor; }
-.hi-words-word-popover-actions .hi-words-card-action:not(:disabled):hover { background: color-mix(in srgb, var(--interactive-accent) 22%, var(--background-primary)); color: var(--text-accent); }
 .hi-words-hidict-phonetics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; white-space: normal; }
 .hi-words-hidict-phonetics:empty { display: none; }
 .hi-words-hidict-phonetic { display: inline-flex; align-items: baseline; gap: 6px; }
@@ -5064,7 +5055,6 @@ body .hi-words-hidden.hi-words-hidden {
 .hi-words-ai-detail-body .hi-words-ai-result { font-size: 13px; line-height: 1.65; }
 .hi-words-ai-detail-panel.is-dragging, .hi-words-ai-detail-panel.is-dragging .hi-words-ai-detail-header { cursor: grabbing; user-select: none; }
 .hi-words-ai-detail-header button { cursor: pointer; touch-action: manipulation; }
-.hi-words-ai-detail-panel .hi-words-ai-detail-pin[aria-pressed="true"] { color: var(--text-accent); background: var(--background-modifier-hover); }
 .hi-words-ai-detail-loading { color: var(--text-muted); }
 .hi-words-ai-detail-error { color: var(--text-muted); margin-bottom: 14px; overflow-wrap: anywhere; }
 .hi-words-ai-pair + .hi-words-ai-pair { margin-top: 12px; }
@@ -5198,3 +5188,483 @@ body .hi-words-hidden.hi-words-hidden {
 }
 .hi-words-file-enum-list legend { color: var(--text-muted); font-size: var(--font-ui-small); }
 .hi-words-file-enum-list label { display: inline-flex; align-items: center; gap: 4px; font-size: var(--font-ui-small); }
+
+/* Reading cards keep metadata subordinate to the meaning. Editor previews retain all fields. */
+.hi-words-structured-card-popover > .hi-words-card-section,
+.hi-words-structured-card-sidebar > .hi-words-card-section {
+    border: 0;
+    padding: 0;
+    gap: 6px;
+}
+
+.hi-words-structured-card-popover > .hi-words-card-definitions > .hi-words-structured-section-header,
+.hi-words-structured-card-sidebar > .hi-words-card-definitions > .hi-words-structured-section-header {
+    display: none;
+}
+
+.hi-words-card-secondary {
+    border-top: 1px solid var(--background-modifier-border);
+    padding-top: 8px;
+    min-width: 0;
+    cursor: default;
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.hi-words-card-secondary > summary {
+    cursor: pointer;
+    padding: 4px 0;
+    color: var(--text-muted);
+}
+
+.hi-words-card-secondary > summary:focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 2px;
+}
+
+.hi-words-card-secondary-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 10px;
+}
+
+.hi-words-card-secondary-body > .hi-words-structured-section {
+    border: 0;
+    padding: 0;
+}
+
+.hi-words-card-source,
+.hi-words-card-custom-value {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    line-height: 1.5;
+}
+
+.hi-words-card-sense-translation,
+.hi-words-structured-en {
+    white-space: pre-wrap;
+}
+
+/* Compact reading metadata: exam chips and one source-aware frequency scale. */
+.hi-words-exam-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.hi-words-exam-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+    background: var(--background-primary);
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    font-weight: 500;
+}
+
+.hi-words-frequency-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    min-width: 0;
+    line-height: 1.5;
+}
+
+.hi-words-frequency-meter {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto;
+}
+
+.hi-words-frequency-segment {
+    width: 16px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--background-modifier-border);
+}
+
+.hi-words-frequency-segment.is-filled {
+    background: var(--interactive-accent);
+}
+
+.hi-words-frequency-value {
+    color: var(--text-normal);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hi-words-frequency-rank {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hi-words-ai-reading-context {
+    margin: 0 14px 10px;
+    min-width: 0;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.hi-words-ai-reading-context > summary {
+    cursor: pointer;
+    padding: 3px 0;
+}
+
+.hi-words-ai-reading-sentence {
+    padding: 8px 10px;
+    margin-top: 5px;
+    border-radius: 6px;
+    background: var(--background-secondary);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+/* One header-action style for dictionary, learning, translation and AI detail surfaces. */
+:is(.hi-words-word-popover, .hi-words-ai-detail-panel) .hi-words-word-popover-actions > button:is(.hi-words-card-action, .hi-words-translate-btn) {
+    --hi-words-card-action-size: 28px;
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: 0 0 28px;
+    width: 28px;
+    min-width: 28px;
+    max-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    max-height: 28px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 4px;
+    box-shadow: none;
+    color: var(--text-muted);
+    background: transparent;
+    transform: none;
+    cursor: pointer;
+    transition: color 120ms ease, background-color 120ms ease;
+}
+
+:is(.hi-words-word-popover, .hi-words-ai-detail-panel) .hi-words-word-popover-actions > button:is(.hi-words-card-action, .hi-words-translate-btn) svg {
+    width: 16px;
+    height: 16px;
+    color: inherit;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+:is(.hi-words-word-popover, .hi-words-ai-detail-panel) .hi-words-word-popover-actions > button:is(.hi-words-card-action, .hi-words-translate-btn):not(:disabled):hover {
+    color: var(--text-accent);
+    background: var(--background-modifier-hover);
+    box-shadow: none;
+}
+
+:is(.hi-words-word-popover, .hi-words-ai-detail-panel) .hi-words-word-popover-actions > button:is(.hi-words-card-action, .hi-words-translate-btn):not(:disabled):active {
+    background: var(--background-modifier-active-hover);
+    transform: none;
+    box-shadow: none;
+}
+
+:is(.hi-words-word-popover, .hi-words-ai-detail-panel) .hi-words-word-popover-actions > button:is(.hi-words-card-action, .hi-words-translate-btn):focus-visible {
+    outline: 2px solid var(--interactive-accent);
+    outline-offset: 2px;
+}
+
+:is(.hi-words-word-popover, .hi-words-ai-detail-panel) .hi-words-word-popover-actions > button:is(.hi-words-card-action, .hi-words-translate-btn):disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* Five-section word editor: optional information stays out of the primary reading flow. */
+.hi-words-file-optional {
+    margin: 12px 0;
+    padding: 10px 12px;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 8px;
+    min-width: 0;
+}
+
+.hi-words-file-optional > summary {
+    cursor: pointer;
+    color: var(--text-muted);
+    font-size: var(--font-ui-small);
+    line-height: 1.5;
+}
+
+.hi-words-file-optional[open] > summary { margin-bottom: 12px; }
+
+
+/* A normal single-select POS control shares the label baseline and height of the meaning field. */
+.hi-words-file-view .hi-words-file-inspector-pane .hi-words-file-meaning-grid {
+    grid-template-columns: minmax(130px, 180px) minmax(0, 1fr);
+    align-items: start;
+}
+.hi-words-file-meaning-grid > .hi-words-file-field { margin: 0; }
+.hi-words-file-meaning-grid > .hi-words-file-field > span { min-height: 20px; line-height: 20px; }
+.hi-words-file-meaning-grid .hi-words-file-field select,
+.hi-words-file-meaning-grid .hi-words-file-field input {
+    height: var(--input-height);
+    min-height: var(--input-height);
+    box-sizing: border-box;
+}
+@container (max-width: 480px) {
+    .hi-words-file-view .hi-words-file-inspector-pane .hi-words-file-meaning-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* MDX documents keep dictionary CSS inside a passive, isolated frame. */
+.hi-words-mdx-result { min-width: 0; }
+.hi-words-mdx-frame { display: block; width: 100%; height: 240px; max-height: min(520px, 65vh); border: 0; background: transparent; }
+
+/* Compact selection lookup and the shared two-tab word detail panel. */
+.hi-words-word-popover.hi-words-mdx-preview-popover[data-mode="dictionary"] { width: min(380px, calc(100vw - 24px)); max-width: min(380px, calc(100vw - 24px)); }
+.hi-words-mdx-preview-phonetic { color: var(--text-muted); font-size: var(--font-ui-small); margin-bottom: var(--size-4-3); }
+.hi-words-mdx-preview-meanings { display: grid; gap: var(--size-4-2); }
+.hi-words-mdx-preview-meaning { display: flex; align-items: baseline; gap: var(--size-4-2); font-size: var(--font-ui-small); line-height: 1.6; }
+.hi-words-mdx-preview-pos { color: var(--text-muted); flex-shrink: 0; }
+.hi-words-mdx-preview-base { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--size-4-2); font-size: var(--font-ui-small); }
+.hi-words-mdx-preview-base .hi-words-mdx-base-link { padding: 0; border: 0; box-shadow: none; background: transparent; color: var(--text-accent); font-size: inherit; font-weight: var(--font-semibold); height: auto; cursor: pointer; }
+.hi-words-mdx-base-link:hover { text-decoration: underline; }
+.hi-words-mdx-base-link:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.hi-words-mdx-preview-forms { color: var(--text-muted); font-size: var(--font-ui-smaller); margin-top: var(--size-4-3); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.hi-words-mdx-preview-frequency { display: inline-flex; width: fit-content; max-width: 100%; gap: var(--size-4-1); margin-top: var(--size-4-3); }
+.hi-words-mdx-preview-frequency span { width: 10px; height: 3px; border-radius: var(--radius-s); background: var(--background-modifier-border); }
+.hi-words-mdx-preview-frequency .is-filled { background: var(--interactive-accent); }
+.hi-words-detail-panel .hi-words-ai-detail-source { margin: 0; padding: 12px 16px 8px; max-height: 80px; border-radius: 0; background: transparent; color: var(--text-normal); font-size: var(--h3-size); font-weight: var(--font-semibold); }
+.hi-words-detail-tabs { display: flex; flex: 0 0 auto; border-bottom: 1px solid var(--background-modifier-border); padding: 0 14px; gap: 18px; }
+.hi-words-detail-tabs .hi-words-detail-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; background: transparent; color: var(--text-muted); padding: 10px 0; font-size: var(--font-ui-small); }
+.hi-words-detail-tabs .hi-words-detail-tab[aria-selected="true"] { border-bottom-color: var(--interactive-accent); color: var(--text-normal); }
+.hi-words-detail-tab:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.hi-words-detail-ai-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.hi-words-dictionary-detail-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 14px 16px; overflow-y: auto; }
+.hi-words-dictionary-detail-body > .hi-words-mdx-result, .hi-words-dictionary-detail-body .hi-words-mdx-result > div { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.hi-words-dictionary-detail-body .hi-words-mdx-result { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.hi-words-dictionary-detail-body .hi-words-mdx-frame.is-detail { height: 100%; max-height: none; min-height: 120px; flex: 1; }
+.hi-words-detail-panel [role="tabpanel"][hidden], .hi-words-detail-panel .hi-words-detail-back[hidden] { display: none; }
+
+.hi-words-favorite-button.is-saved svg { fill: var(--interactive-accent); color: var(--interactive-accent); }
+.hi-words-word-popover [hidden], .hi-words-detail-panel [hidden] { display: none !important; }
+.hi-words-field-manager-content .setting-item > label { margin-left: 12px; color: var(--text-muted); font-size: var(--font-ui-small); }
+
+/* Unified reading surfaces: one rhythm for saved words and offline lookup. */
+.hi-words-word-popover:is([data-mode="learning"],[data-mode="dictionary"]) {
+    width: min(420px, calc(100vw - 24px)); min-width: 0; max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px); display: flex; flex-direction: column;
+    padding: 0; border-radius: var(--radius-l, 12px); background: var(--background-primary);
+    box-shadow: var(--shadow-s); overflow: hidden;
+}
+.hi-words-word-popover .hi-words-tooltip-title-container { padding: 16px 16px 8px; margin: 0; gap: 12px; flex: 0 0 auto; align-items: flex-start; }
+.hi-words-word-popover .hi-words-tooltip-heading { min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.hi-words-word-popover .hi-words-tooltip-title { font-size: 22px; line-height: 1.25; font-weight: 650; letter-spacing: -.025em; }
+.hi-words-word-popover .hi-words-tooltip-title-phonetic { color: var(--text-muted); font-size: var(--font-ui-small); font-weight: normal; }
+.hi-words-word-popover .hi-words-word-popover-actions { gap: 4px; margin-left: auto; }
+.hi-words-word-popover .hi-words-tooltip-content { padding: 8px 16px 16px; margin: 0; min-height: 0; max-height: min(56vh, 440px); overflow-y: auto; overscroll-behavior: contain; }
+.hi-words-word-popover .hi-words-mdx-preview-phonetic { margin-bottom: 12px; font-size: var(--font-ui-small); }
+.hi-words-word-popover .hi-words-mdx-preview-meaning { line-height: 1.65; font-size: var(--font-ui-medium, 14px); font-weight: normal; }
+.hi-words-word-popover .hi-words-mdx-preview-pos { color: var(--text-muted); font-size: var(--font-ui-small); }
+.hi-words-word-popover .hi-words-structured-card-popover { padding: 0; gap: 10px; }
+.hi-words-word-popover .hi-words-card-definitions { margin: 0; }
+.hi-words-word-popover .hi-words-card-definitions > .hi-words-structured-section-title { display: none; }
+.hi-words-word-popover .hi-words-tooltip-actions {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    min-height: 32px;
+    margin: 0 12px 10px;
+    padding: 2px;
+    border: 1px solid color-mix(in srgb, var(--background-modifier-border) 52%, transparent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--background-secondary) 48%, var(--background-primary));
+    flex: 0 0 auto;
+}
+.hi-words-word-popover .hi-words-tooltip-action { min-width: 0; min-height: 34px; padding: 6px 4px; justify-content: center; font-size: var(--font-ui-smaller); gap: 5px; }
+.hi-words-word-popover .hi-words-tooltip-action:focus-visible, .hi-words-word-popover button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: -2px; }
+.hi-words-detail-panel .hi-words-dictionary-detail-body { padding: 16px 20px; overflow: hidden; }
+.hi-words-detail-panel .hi-words-ai-detail-source { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+    .hi-words-word-popover .hi-words-tooltip-action { flex-direction: column; gap: 3px; }
+    .hi-words-detail-panel .hi-words-dictionary-detail-body { padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hi-words-word-popover, .hi-words-detail-panel { animation: none; transition: none; }
+}
+/* Reading previews appear immediately; background webviews must not retain half-faded cards. */
+.hi-words-word-popover { animation: none; transition: none; }
+.hi-words-word-popover.hi-words-mdx-preview-popover[data-mode="dictionary"] { width: min(420px, calc(100vw - 24px)); }
+
+.hi-words-tooltip-note-header-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.hi-words-tooltip-note-header-actions button:is(.hi-words-tooltip-note-cancel,.hi-words-tooltip-note-save) {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0;
+    border: 0; border-radius: var(--radius-s); background: transparent; box-shadow: none;
+    color: var(--text-muted); cursor: pointer;
+}
+.hi-words-tooltip-note-header-actions button.hi-words-tooltip-note-save { color: var(--text-accent); }
+.hi-words-tooltip-note-header-actions button:hover { background: var(--background-modifier-hover); }
+.hi-words-tooltip-note-header-actions button:disabled { opacity: .4; cursor: default; }
+.hi-words-tooltip-note-header-actions svg { width: 18px; height: 18px; }
+.hi-words-tooltip-note-actions:empty { display: none; }
+
+.hi-words-file-pagination {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--background-modifier-border);
+    color: var(--text-muted);
+    font-size: var(--font-ui-smaller);
+}
+
+.hi-words-file-pagination span {
+    white-space: nowrap;
+    font-size: var(--font-smallest, 11px);
+    font-variant-numeric: tabular-nums;
+}
+
+.hi-words-file-pagination .hi-words-file-header-action {
+    width: 24px;
+    min-width: 24px;
+    height: 26px;
+    min-height: 26px;
+}
+
+.hi-words-file-editor-layout.is-narrow .hi-words-file-editor-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+.hi-words-file-editor-layout.is-narrow .hi-words-file-editor-outline {
+    min-width: 0;
+    position: static;
+    display: flex;
+    overflow-x: auto;
+    max-height: none;
+    gap: 2px;
+    padding-bottom: 4px;
+}
+
+.hi-words-file-editor-layout.is-narrow .hi-words-file-editor-outline-title {
+    display: none;
+}
+
+.hi-words-file-editor-layout.is-narrow .hi-words-file-editor-outline-item {
+    flex: none;
+}
+
+/* Shared lexical model editor. Field policy and editing use the same groups. */
+.hi-words-lexical-editor { min-width: 0; }
+.hi-words-lexical-section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hi-words-lexical-section + .hi-words-lexical-section { margin-top: 24px; }
+.hi-words-lexical-section h3 { margin: 0; font-size: var(--font-ui-large); }
+.hi-words-lexical-help { margin: 0; color: var(--text-muted); font-size: var(--font-ui-smaller); line-height: 1.6; }
+.hi-words-lexical-grid { gap: 14px; min-width: 0; }
+.hi-words-lexical-field { min-width: 0; gap: 6px; }
+.hi-words-lexical-field > span:first-child { color: var(--text-muted); font-size: var(--font-ui-small); }
+.hi-words-lexical-field input, .hi-words-lexical-field textarea, .hi-words-lexical-field select { width: 100%; min-width: 0; max-width: 100%; }
+.hi-words-lexical-field textarea { min-height: 84px; resize: vertical; }
+.hi-words-lexical-field input[readonly] { color: var(--text-muted); background: var(--background-secondary); }
+.hi-words-lexical-error { color: var(--text-error); font-size: var(--font-ui-smaller); }
+.hi-words-lexical-error:empty { display: none; }
+.hi-words-lexical-item { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); background: var(--background-primary); min-width: 0; }
+.hi-words-lexical-item > summary { padding: 12px 14px; cursor: pointer; font-weight: var(--font-semibold); overflow-wrap: anywhere; }
+.hi-words-lexical-item[open] > summary { border-bottom: 1px solid var(--background-modifier-border); background: var(--background-secondary); border-radius: var(--radius-m) var(--radius-m) 0 0; }
+.hi-words-lexical-item-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hi-words-lexical-details { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); padding: 10px 12px; }
+.hi-words-lexical-details > summary { cursor: pointer; color: var(--text-muted); font-size: var(--font-ui-small); overflow-wrap: anywhere; }
+.hi-words-lexical-details[open] > summary { margin-bottom: 12px; }
+.hi-words-lexical-options { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.hi-words-lexical-options legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.hi-words-lexical-check { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-ui-small); }
+.hi-words-lexical-provenance { color: var(--text-faint); font-size: var(--font-ui-smaller); overflow-wrap: anywhere; }
+.hi-words-lexical-remove { align-self: flex-end; color: var(--text-error); display: inline-flex; align-items: center; gap: 6px; }
+.hi-words-lexical-remove svg { width: 14px; height: 14px; }
+.hi-words-lexical-policy-group { border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); margin-bottom: 10px; overflow: hidden; }
+.hi-words-lexical-policy-group > summary { padding: 10px 14px; background: var(--background-secondary); cursor: pointer; font-weight: var(--font-semibold); }
+.hi-words-lexical-policy-table { width: 100%; border-collapse: collapse; margin: 0; table-layout: fixed; font-size: var(--font-ui-small); }
+.hi-words-lexical-policy-table th, .hi-words-lexical-policy-table td { padding: 9px 12px; border-bottom: 1px solid var(--background-modifier-border); text-align: center; }
+.hi-words-lexical-policy-table th:first-child { text-align: left; width: 49%; overflow-wrap: anywhere; }
+.hi-words-lexical-policy-table thead th { color: var(--text-muted); font-weight: normal; font-size: var(--font-ui-smaller); }
+.hi-words-lexical-policy-table tbody th { font-weight: normal; }
+.hi-words-lexical-policy-table tr:last-child > * { border-bottom: 0; }
+.hi-words-lexical-required { display: block; color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.hi-words-lexical-settings-intro { margin-bottom: 12px; }
+.hi-words-lexical-settings-intro h3 { margin-bottom: 6px; }
+.hi-words-lexical-policy-table input[type=checkbox] { margin: 0; }
+.hi-words-field-manager-footer { position: sticky; bottom: 0; z-index: 2; padding-top: 12px; padding-bottom: 4px; background: var(--background-primary); }
+.is-lexical-workspace .hi-words-file-editor-outline-item { white-space: normal; }
+.hi-words-file-editor-layout.is-narrow .is-lexical-workspace .hi-words-file-editor-outline-item { white-space: nowrap; }
+
+.hi-words-field-manager-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.hi-words-field-manager-body .hi-words-field-manager-list { overflow: visible; max-height: none; }
+.hi-words-field-manager-intro, .hi-words-field-manager-footer { flex-shrink: 0; }
+
+/* Dictionary and AI details share one compact, fixed header. */
+.hi-words-detail-panel .hi-words-ai-detail-header { padding: 16px 18px 10px; border-bottom: 0; align-items: flex-start; }
+.hi-words-detail-panel .hi-words-ai-detail-source { padding: 0; margin: 0; max-height: 88px; font-size: 24px; line-height: 1.3; font-weight: 650; letter-spacing: -.02em; }
+.hi-words-detail-panel .hi-words-word-popover-actions { flex: none; display: flex; gap: 2px; align-items: center; }
+.hi-words-detail-panel .hi-words-card-action { width: 30px; height: 30px; padding: 5px; border-radius: var(--radius-s); }
+.hi-words-detail-panel .hi-words-ai-detail-close { order: 10; margin-left: 4px; }
+.hi-words-detail-panel .hi-words-detail-tabs { margin: 0 18px 10px; padding: 3px; gap: 3px; border: 0; border-radius: var(--radius-m); background: var(--background-secondary); }
+.hi-words-detail-panel .hi-words-detail-tab { flex: 1; height: auto; padding: 6px 10px; line-height: 1.5; border: 0; border-radius: var(--radius-s); }
+.hi-words-detail-panel .hi-words-detail-tab[aria-selected="true"] { background: var(--background-primary); color: var(--text-accent); box-shadow: var(--shadow-s); font-weight: var(--font-semibold); }
+.hi-words-detail-panel .hi-words-dictionary-detail-body { padding: 6px 18px 18px; }
+.hi-words-detail-panel .hi-words-ai-detail-body { padding: 8px 18px 18px; }
+.hi-words-detail-panel .hi-words-ai-reading-context { margin-inline: 18px; }
+.hi-words-detail-panel .hi-words-detail-back { flex: none; margin-top: 1px; }
+
+.hi-words-word-popover .hi-words-mdx-preview-meaning { gap: var(--size-4-1); }
+.hi-words-word-popover .hi-words-mdx-preview-meaning > .hi-words-mdx-preview-pos { color: var(--text-accent); font-weight: var(--font-semibold); }
+
+.hi-words-mdx-preview-forms { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--size-4-1); }
+.hi-words-mdx-preview-form { display: inline-block; }
+
+/* Shared sense layout for offline details and saved vocabulary. */
+.hi-words-structured-card-sidebar .hi-words-card-sense + .hi-words-card-sense { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--background-modifier-border); }
+.hi-words-structured-card-sidebar .hi-words-card-sense-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; }
+.hi-words-structured-card-sidebar .hi-words-card-sense-header .hi-words-card-meta { margin: 0; font-size: var(--font-ui-smaller); }
+.hi-words-card-sense-examples { display: grid; gap: 12px; margin-top: 12px; padding-left: 12px; border-left: 2px solid var(--background-modifier-border); }
+.hi-words-card-sense-examples .hi-words-card-example { margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.hi-words-card-sense-relations { margin-top: 12px; }
+.hi-words-card-sense-relations .hi-words-structured-relation { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.hi-words-card-word-link { height: auto; padding: 0; border: 0; box-shadow: none; background: transparent; color: var(--text-accent); font: inherit; cursor: pointer; }
+.hi-words-card-word-link:hover { text-decoration: underline; }
+.hi-words-structured-card-sidebar > .hi-words-card-frequency { margin: 8px 0 16px; }
+.hi-words-structured-card-sidebar > .hi-words-card-frequency > .hi-words-structured-section-header { display: none; }
+
+.hi-words-structured-card-sidebar { gap: 10px; }
+.hi-words-structured-card-sidebar .hi-words-card-sense-header .hi-words-card-sense-translation { flex: 0 1 auto; }
+.hi-words-structured-card-sidebar > .hi-words-card-frequency { margin: 0 0 6px; }
+.hi-words-card-sense-relations .hi-words-structured-relation { padding: 0; border: 0; background: transparent; box-shadow: none; }
+.hi-words-card-sense-relations .hi-words-structured-relation-type { font-weight: normal; font-size: var(--font-ui-small); text-transform: none; }
+.hi-words-structured-card-sidebar .hi-words-card-word-link { padding: 0; min-height: 0; height: auto; border: 0; border-radius: 0; background: transparent; box-shadow: none; font: inherit; color: var(--text-accent); }
+
+.hi-words-detail-panel .hi-words-ai-detail-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.hi-words-detail-phonetics, .hi-words-word-title-phonetic-slot { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.hi-words-detail-panel .hi-words-detail-phonetics .hi-words-structured-phonetic,
+.hi-words-structured-card .hi-words-structured-phonetic,
+.hi-words-word-popover .hi-words-structured-phonetic,
+.hi-words-word-title-phonetic-slot .hi-words-structured-phonetic { display: inline-flex; align-items: baseline; gap: 4px; padding: 0; margin: 0; width: auto; min-width: 0; height: auto; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: var(--text-muted); font: var(--font-ui-small)/1.5 var(--font-interface); cursor: pointer; }
+.hi-words-detail-phonetics .hi-words-structured-phonetic:hover,
+.hi-words-word-title-phonetic-slot .hi-words-structured-phonetic:hover { color: var(--text-accent); }
+.hi-words-structured-phonetic:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 3px; }
+
+.hi-words-detail-phonetics .hi-words-structured-phonetic-label { text-transform: none; }
+
+.hi-words-library-collection-filter { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0 14px; padding: 10px 12px; border-radius: var(--radius-m); box-shadow: none; }
+.hi-words-library-collection-filter.is-selected { color: var(--text-accent); background: var(--background-secondary); }
+.hi-words-library-collection-filter svg { width: 16px; height: 16px; }
+.hi-words-word-title > .hi-words-favorite-button { flex: none; order: 10; }

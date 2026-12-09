@@ -1,3 +1,4 @@
+import { FAVORITES_SOURCE } from '../lexical/bookmarks';
 import { App, TFile } from 'obsidian';
 import { CanvasData, StudyItem, WordDefinition, VocabularyBook, HiWordsSettings, StudyProgressItem, buildStudyKey, inferLearningItemType } from '../utils';
 import { CanvasParser, CanvasEditor } from '../canvas';
@@ -10,6 +11,12 @@ export class VocabularyManager {
     private canvasEditor: CanvasEditor;
     private definitions: Map<string, WordDefinition[]> = new Map();
     private settings: HiWordsSettings;
+    private favoriteDefinitions: WordDefinition[] = [];
+
+    setFavoriteDefinitions(definitions: WordDefinition[]): void {
+        this.favoriteDefinitions = definitions; this.definitions.set(FAVORITES_SOURCE, definitions);
+        this.applyStoredProgress(definitions); this.invalidateCache();
+    }
     
     // 缓存优化
     private wordDefinitionCache: Map<string, WordDefinition> = new Map(); // 单词 -> 定义映射
@@ -37,6 +44,7 @@ export class VocabularyManager {
      */
     async loadAllVocabularyBooks(): Promise<void> {
         this.definitions.clear();
+        if (this.favoriteDefinitions.length) this.definitions.set(FAVORITES_SOURCE, this.favoriteDefinitions);
         this.invalidateCache();
         
         const loadPromises = this.settings.vocabularyBooks
@@ -269,13 +277,20 @@ export class VocabularyManager {
     }
 
     getStudyDefinitionsForHighlight(): WordDefinition[] {
-        return this.getStudyItems()
-            .filter(item => !this.settings.enableMasteredFeature || !item.mastered)
-            .map(item => item.primary);
+        return this.getStudyDefinitions()
+            .filter(definition => !this.settings.enableMasteredFeature || !definition.mastered);
     }
 
     getStudyDefinitions(): WordDefinition[] {
-        return this.getStudyItems().map(item => item.primary);
+        const items = this.getStudyItems();
+        // Use the same unambiguous lookup keys across editor, PDF, web and sidebar scanners.
+        // These aliases are a transient matching projection, never written into card data.
+        const keys = new Map<WordDefinition, string[]>();
+        for (const [key, definition] of this.wordDefinitionCache) {
+            if (key === definition.word.toLowerCase().trim()) continue;
+            const aliases = keys.get(definition) || []; aliases.push(key); keys.set(definition, aliases);
+        }
+        return items.map(item => ({ ...item.primary, aliases: keys.get(item.primary) || [] }));
     }
 
     /**
@@ -516,6 +531,8 @@ export class VocabularyManager {
             ...Array.from(this.definitions.values()).flat(),
             ...Array.from(this.memoryOnlyWords.values()).flat(),
         ];
+        const favorites = new Set((this.favoriteDefinitions || []).map(definition => definition.studyKey));
+        for (const definition of sourceDefinitions) definition.favorite = favorites.has(definition.studyKey);
         this.studyItemCache = this.buildStudyItemCache(sourceDefinitions);
         
         for (const item of this.studyItemCache.values()) {
@@ -563,6 +580,19 @@ export class VocabularyManager {
             this.bookWordsCache.set(bookPath, [...bookWords]);
         }
         
+        // Inflections remain structured data. Ambiguous forms never silently select a lemma.
+        const formOwners = new Map<string, Set<StudyItem>>();
+        for (const item of this.studyItemCache.values()) for (const definition of item.sources) {
+            const forms = definition.cardKind === 'language.word' ? (definition.card?.data as { forms?: { text: string }[] })?.forms : undefined;
+            for (const form of forms || []) {
+                const key = form.text.toLocaleLowerCase().trim(); if (!key || mainWords.has(key)) continue;
+                const owners = formOwners.get(key) || new Set<StudyItem>(); owners.add(item); formOwners.set(key, owners);
+            }
+        }
+        for (const [key, owners] of formOwners) if (owners.size === 1 && !this.wordDefinitionCache.has(key)) {
+            const item = Array.from(owners)[0]; this.wordDefinitionCache.set(key, item.primary); allWords.add(key);
+            for (const def of item.sources) { const words = this.bookWordsCache.get(def.source); if (words && !words.includes(key)) words.push(key); }
+        }
         // 保存所有单词列表
         this.allWordsCache = [...allWords];
         
@@ -612,16 +642,17 @@ export class VocabularyManager {
 
     private selectPrimaryDefinition(definitions: WordDefinition[]): WordDefinition {
         const sorted = [...definitions].sort((a, b) => this.getBookOrder(a.source) - this.getBookOrder(b.source));
-        const fullCanvas = sorted.find(definition => !definition.source.endsWith('.hiwords') && !this.isNoteOnlyDefinition(definition));
+        const fullCanvas = sorted.find(definition => !definition.bookmarkOnly && !definition.source.endsWith('.hiwords') && !this.isNoteOnlyDefinition(definition));
         const hiWords = sorted.find(definition => definition.source.endsWith('.hiwords'));
         const noteOnly = sorted.find(definition => !definition.source.endsWith('.hiwords') && this.isNoteOnlyDefinition(definition));
-        const base = fullCanvas || hiWords;
+        const favorite = sorted.find(definition => definition.bookmarkOnly);
+        const base = fullCanvas || hiWords || favorite;
 
         if (base && noteOnly && base !== noteOnly) {
             return this.mergeDefinitionWithNote(base, noteOnly);
         }
 
-        if (base) return base;
+        if (base) return { ...base, favorite: definitions.some(definition => definition.favorite) };
         if (noteOnly) return this.decorateNoteDefinition(noteOnly);
         return sorted[0];
     }
@@ -1166,6 +1197,7 @@ export class VocabularyManager {
      * @returns 该生词本的所有单词定义
      */
     async getWordDefinitionsByBook(bookPath: string): Promise<WordDefinition[]> {
+        if (bookPath === FAVORITES_SOURCE) return (this.favoriteDefinitions || []).map(definition => this.getDefinition(definition.word) || definition);
         const bookWords = this.definitions.get(bookPath) || [];
         const memoryWords = this.memoryOnlyWords.get(bookPath) || [];
         

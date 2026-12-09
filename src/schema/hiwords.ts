@@ -1,5 +1,6 @@
+import type { LexicalFieldPolicy } from '../lexical/field-catalog';
 import { PARTS_OF_SPEECH } from '../lexical/types';
-import type { LexicalContent, LexicalMeaning, LexicalExample, LexicalForm, LexicalDerivedWord, LexicalPhonetics, LexicalPhrase, LexicalUsage } from '../lexical/types';
+import type { LexicalContent, LexicalMeaning, LexicalExample, LexicalForm, LexicalDerivedWord, LexicalPhonetics, LexicalPhrase } from '../lexical/types';
 import { isLexicalContent, validateLexicalContent } from '../lexical/validation';
 export const HIWORDS_SCHEMA = 'hiwords' as const;
 export const HIWORDS_SCHEMA_VERSION = 3 as const;
@@ -45,6 +46,9 @@ export interface HiWordsPack {
     title: string;
     cardKind: HiWordsCardKind;
     cardKindVersion: 1;
+    lexicalFields?: LexicalFieldPolicy;
+    purpose?: 'vocabulary' | 'graded' | 'favorites';
+    dictionary?: { id: string; name: string; version?: string; path?: string; license?: string };
     fields?: HiWordsFieldDefinition[];
     display?: { moduleOrder?: string[] };
     cards: HiWordsCard[];
@@ -60,6 +64,8 @@ export interface HiWordsCardBase {
     aliases?: string[];
     tags?: string[];
     note?: HiWordsNote;
+    collectedAt?: string;
+    readingRecords?: { id: string; text: string; selectedText: string; source: string; createdAt: string; location?: string }[];
     images?: HiWordsImage[];
     customSections?: HiWordsCustomSection[];
     fieldValues?: Record<string, HiWordsFieldValue>;
@@ -72,12 +78,8 @@ export interface HiWordsSentence { id: string; text: string; translation?: strin
 export type HiWordsMeaning = LexicalMeaning;
 export type HiWordsForm = LexicalForm;
 export type HiWordsDerivedWord = LexicalDerivedWord;
-export interface HiWordsMorphologyComponent { type: string; form: string; meaning?: string; }
-export interface HiWordsMorphology { components?: HiWordsMorphologyComponent[]; explanation?: string; }
 export type HiWordsPhrase = LexicalPhrase;
-export type HiWordsUsage = LexicalUsage;
 export interface HiWordsRelation { type: string; target: string; note?: string; }
-export interface HiWordsMemoryItem { type: string; text: string; }
 
 export interface HiWordsWordCardData extends LexicalContent {}
 
@@ -136,12 +138,22 @@ export interface HiWordsValidationIssue { cardId?: string; path: string; message
 
 export function isHiWordsPack(value: unknown): value is HiWordsPack {
     return isRecord(value) && value.schema === HIWORDS_SCHEMA && value.schemaVersion === HIWORDS_SCHEMA_VERSION &&
-        typeof value.id === 'string' && typeof value.title === 'string' && isHiWordsCardKind(value.cardKind) && value.cardKindVersion === 1 &&
+        typeof value.id === 'string' && typeof value.title === 'string' && isPackMetadata(value) && isHiWordsCardKind(value.cardKind) && value.cardKindVersion === 1 &&
         isOptionalFieldDefinitions(value.fields) && isOptionalPackDisplay(value.display) &&
         Array.isArray(value.cards) && value.cards.every(card =>
             isHiWordsCard(card, value.cardKind as HiWordsCardKind) &&
             (value.fields as HiWordsFieldDefinition[] | undefined || []).every(field =>
                 isFieldValueCompatible(card.fieldValues?.[field.id], field.type)));
+}
+
+function isPackMetadata(value: Record<string, unknown>): boolean {
+    if (value.purpose !== undefined && !['vocabulary', 'graded', 'favorites'].includes(value.purpose as string)) return false;
+    if (value.dictionary !== undefined) {
+        const dictionary = value.dictionary;
+        if (!isRecord(dictionary) || typeof dictionary.id !== 'string' || typeof dictionary.name !== 'string' || !['version', 'path', 'license'].every(k => dictionary[k] === undefined || typeof dictionary[k] === 'string')) return false;
+    }
+    if (value.lexicalFields !== undefined && !(isRecord(value.lexicalFields) && Object.values(value.lexicalFields).every(p => isRecord(p) && ['editorVisible', 'visible', 'aiAllowed'].every(k => p[k] === undefined || typeof p[k] === 'boolean')))) return false;
+    return true;
 }
 
 function isFieldValueCompatible(value: unknown, type: HiWordsFieldType): boolean {
@@ -203,6 +215,8 @@ export function validateHiWordsPack(pack: HiWordsPack): HiWordsValidationIssue[]
 
 function isCardBase(value: Record<string, unknown>): boolean {
     return typeof value.id === 'string' && typeof value.title === 'string' &&
+        (value.collectedAt === undefined || typeof value.collectedAt === 'string') &&
+        isOptionalRecordArray(value.readingRecords, r => ['id', 'text', 'selectedText', 'source', 'createdAt'].every(k => typeof r[k] === 'string') && (r.location === undefined || typeof r.location === 'string')) &&
         isOptionalStringArray(value.aliases) && isOptionalStringArray(value.tags) && isOptionalNote(value.note) &&
         isOptionalRecordArray(value.images, isImage) &&
         isOptionalRecordArray(value.customSections, item => typeof item.id === 'string' && typeof item.title === 'string' && typeof item.content === 'string') &&

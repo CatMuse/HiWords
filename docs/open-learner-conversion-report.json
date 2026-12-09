@@ -1,0 +1,243 @@
+{
+  "version": "1.0.0",
+  "sample": false,
+  "groups": [
+    {
+      "name": "top10000",
+      "ankiDeck": "open-learner-dict",
+      "members": 10000,
+      "duplicates": 3,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 9997,
+      "missing": [],
+      "bytes": 45642425,
+      "fields": {
+        "withExamples": 9996,
+        "withPhonetics": 9992
+      }
+    },
+    {
+      "name": "cefr-a1",
+      "ankiDeck": "open-learner-dict-cefr-a1",
+      "members": 845,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 845,
+      "missing": [],
+      "bytes": 5292254,
+      "fields": {
+        "withExamples": 845,
+        "withPhonetics": 843
+      }
+    },
+    {
+      "name": "cefr-a2",
+      "ankiDeck": "open-learner-dict-cefr-a2",
+      "members": 1223,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 1223,
+      "missing": [],
+      "bytes": 6432853,
+      "fields": {
+        "withExamples": 1223,
+        "withPhonetics": 1220
+      }
+    },
+    {
+      "name": "cefr-b1",
+      "ankiDeck": "open-learner-dict-cefr-b1",
+      "members": 2360,
+      "duplicates": 1,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 2359,
+      "missing": [],
+      "bytes": 11036005,
+      "fields": {
+        "withExamples": 2359,
+        "withPhonetics": 2349
+      }
+    },
+    {
+      "name": "cefr-b2",
+      "ankiDeck": "open-learner-dict-cefr-b2",
+      "members": 4544,
+      "duplicates": 4,
+      "matchedVariants": [
+        {
+          "member": "water park",
+          "canonical": "waterpark"
+        },
+        {
+          "member": "bed sheet",
+          "canonical": "bedsheet"
+        },
+        {
+          "member": "candle holder",
+          "canonical": "candleholder"
+        },
+        {
+          "member": "tea set",
+          "canonical": "teaset"
+        }
+      ],
+      "mergedMembers": [],
+      "converted": 4540,
+      "missing": [],
+      "bytes": 17635916,
+      "fields": {
+        "withExamples": 4539,
+        "withPhonetics": 4514
+      }
+    },
+    {
+      "name": "cefr-c1",
+      "ankiDeck": "open-learner-dict-cefr-c1",
+      "members": 6494,
+      "duplicates": 4,
+      "matchedVariants": [
+        {
+          "member": "score sheet",
+          "canonical": "scoresheet"
+        },
+        {
+          "member": "hair care",
+          "canonical": "haircare"
+        },
+        {
+          "member": "sales clerk",
+          "canonical": "salesclerk"
+        },
+        {
+          "member": "bank book",
+          "canonical": "bankbook"
+        },
+        {
+          "member": "oil can",
+          "canonical": "oilcan"
+        },
+        {
+          "member": "soup spoon",
+          "canonical": "soupspoon"
+        }
+      ],
+      "mergedMembers": [],
+      "converted": 6490,
+      "missing": [],
+      "bytes": 22349599,
+      "fields": {
+        "withExamples": 6483,
+        "withPhonetics": 6471
+      }
+    },
+    {
+      "name": "cet4",
+      "ankiDeck": "open-learner-dict-cet4",
+      "members": 3834,
+      "duplicates": 1,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 3833,
+      "missing": [],
+      "bytes": 20390501,
+      "fields": {
+        "withExamples": 3816,
+        "withPhonetics": 3831
+      }
+    },
+    {
+      "name": "cet6",
+      "ankiDeck": "open-learner-dict-cet6",
+      "members": 5370,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 5370,
+      "missing": [],
+      "bytes": 26071197,
+      "fields": {
+        "withExamples": 5228,
+        "withPhonetics": 5369
+      }
+    },
+    {
+      "name": "gk",
+      "ankiDeck": "open-learner-dict-gk",
+      "members": 3632,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 3632,
+      "missing": [],
+      "bytes": 20484159,
+      "fields": {
+        "withExamples": 3622,
+        "withPhonetics": 3632
+      }
+    },
+    {
+      "name": "ky",
+      "ankiDeck": "open-learner-dict-ky",
+      "members": 4785,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 4785,
+      "missing": [],
+      "bytes": 24586430,
+      "fields": {
+        "withExamples": 4729,
+        "withPhonetics": 4785
+      }
+    },
+    {
+      "name": "phrases-a1-b2",
+      "ankiDeck": "open-learner-dict-phrases-a1-b2",
+      "members": 5643,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 5643,
+      "missing": [],
+      "bytes": 9376455,
+      "fields": {
+        "withExamples": 5643,
+        "withPhonetics": 0
+      }
+    },
+    {
+      "name": "top3000",
+      "ankiDeck": "open-learner-dict-top3000",
+      "members": 3000,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 3000,
+      "missing": [],
+      "bytes": 18235931,
+      "fields": {
+        "withExamples": 3000,
+        "withPhonetics": 2998
+      }
+    },
+    {
+      "name": "zk",
+      "ankiDeck": "open-learner-dict-zk",
+      "members": 1588,
+      "duplicates": 0,
+      "matchedVariants": [],
+      "mergedMembers": [],
+      "converted": 1588,
+      "missing": [],
+      "bytes": 10158288,
+      "fields": {
+        "withExamples": 1588,
+        "withPhonetics": 1587
+      }
+    }
+  ]
+}

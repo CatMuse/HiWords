@@ -7,22 +7,35 @@ import { WORD_CARD_KIND } from '../schema/hiwords';
 import type { HiWordsPack, HiWordsWordCard } from '../schema/hiwords';
 
 
-export interface NewVocabularyWord { word: string; definition: string; aliases?: string[]; lexical?: LexicalEntry }
+export interface NewVocabularyWord { word: string; definition: string; aliases?: string[]; lexical?: LexicalEntry; originalDefinition?: string }
 
 export function appendWordCard(pack: HiWordsPack, input: NewVocabularyWord): HiWordsWordCard {
     if (pack.cardKind !== WORD_CARD_KIND) throw new Error('Choose a word vocabulary book.');
     const word = input.word.trim();
     if (!word) throw new Error('Enter a word.');
-    const normalized = word.toLocaleLowerCase();
-    if (pack.cards.some(card => card.title.trim().toLocaleLowerCase() === normalized
-        || card.aliases?.some(alias => alias.trim().toLocaleLowerCase() === normalized))) {
+    const normalize = (value: string) => value.trim().toLocaleLowerCase();
+    const normalized = normalize(word);
+    const aliases = [...new Map((input.aliases || []).map(alias => [normalize(alias), alias.trim()]))]
+        .filter(([key]) => key && key !== normalized).map(([, alias]) => alias);
+    const incoming = new Set([normalized, ...aliases.map(normalize)]);
+    if (pack.cards.some(card => [card.title, ...(card.aliases || [])].some(value => incoming.has(normalize(value))))) {
         throw new Error('This word already exists in the selected vocabulary book.');
     }
     const card = createEmptyWordCard();
     card.title = word;
-    card.aliases = [...new Set((input.aliases || []).map(alias => alias.trim()).filter(Boolean))];
+    card.aliases = aliases;
     if (input.lexical && input.lexical.text === word) {
         card.data = JSON.parse(JSON.stringify(lexicalContentOf(input.lexical)));
+        if (input.originalDefinition !== undefined && input.definition !== input.originalDefinition) {
+            // The compact field combines senses, so an edit becomes one user-authored meaning.
+            // Preserve unrelated dictionary content without attributing the edit to its source.
+            const meaning = createEmptyWordCard().data.meanings[0];
+            meaning.translation = input.definition.trim() || undefined;
+            card.data.meanings = [meaning];
+            for (const example of [...(card.data.examples || []), ...(card.data.phrases || []).flatMap(phrase => phrase.examples || [])]) {
+                delete example.meaningId;
+            }
+        }
     } else {
         card.data.language = /[\u4e00-\u9fff]/.test(word) ? 'zh' : 'en';
         card.data.itemType = /\s/.test(word) ? 'phrase' : 'word';
