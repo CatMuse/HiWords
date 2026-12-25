@@ -1,0 +1,373 @@
+{
+  "version": 1,
+  "layers": [
+    {
+      "id": "views",
+      "name": "交互视图与设置",
+      "nameEn": "Views, Modals & Settings",
+      "modules": [
+        {
+          "id": "view-plugin-shell",
+          "name": "插件入口与命令事件",
+          "nameEn": "Plugin Lifecycle, Commands & Events",
+          "desc": "插件生命周期编排、命令面板注册、Vault/Canvas/编辑器右键事件与全局刷新调度",
+          "descEn": "Plugin lifecycle orchestration, command palette, Vault/editor events & refresh hooks",
+          "paths": [
+            "main.ts",
+            "src/index.ts",
+            "src/commands/",
+            "src/events/"
+          ],
+          "deps": [
+            "view-sidebar-library",
+            "view-popovers-modals",
+            "view-settings",
+            "highlight-editor",
+            "highlight-reading-pdf",
+            "core-vocabulary",
+            "core-mastered",
+            "infra-i18n-utils"
+          ],
+          "adrKeywords": ["eslint-plugin-obsidianmd", "个人笔记"]
+        },
+        {
+          "id": "view-sidebar-library",
+          "name": "侧边栏与词库管理视图",
+          "nameEn": "Sidebar & Vocabulary Library Views",
+          "desc": "当前文档生词侧边栏、单词库管理页面、筛选/分页与移动端词库交互布局",
+          "descEn": "Active-note word sidebar, vocabulary library view, filters/pagination & mobile controls",
+          "paths": [
+            "src/ui/sidebar-view.ts",
+            "src/ui/library-view.ts",
+            "src/ui/index.ts"
+          ],
+          "deps": [
+            "view-popovers-modals",
+            "view-card-styles",
+            "core-vocabulary",
+            "core-mastered",
+            "infra-matching-engine",
+            "infra-i18n-utils"
+          ],
+          "adrKeywords": ["移动端", "个人笔记", "favorites", "template"]
+        },
+        {
+          "id": "view-popovers-modals",
+          "name": "浮窗交互与词条弹窗",
+          "nameEn": "Popovers, Word & Note Modals",
+          "desc": "悬停释义浮窗、划词翻译浮窗、词条增改弹窗与个人笔记编辑弹窗",
+          "descEn": "Hover definition popover, selection translation popover, word editor & personal note modal",
+          "paths": [
+            "src/ui/definition-popover.ts",
+            "src/ui/selection-translate-popover.ts",
+            "src/ui/add-word-modal.ts",
+            "src/ui/word-note-modal.ts"
+          ],
+          "deps": [
+            "view-card-styles",
+            "core-vocabulary",
+            "core-mastered",
+            "service-ai",
+            "infra-i18n-utils"
+          ],
+          "adrKeywords": ["个人笔记", "AI", "MDX", "sandbox", "favorites"]
+        },
+        {
+          "id": "view-settings",
+          "name": "插件设置与默认配置",
+          "nameEn": "Settings Tab & Defaults",
+          "desc": "插件设置页、词库管理、高亮范围、AI 引擎连通性测试与默认配置定义",
+          "descEn": "Plugin settings tab, book management, highlight scope, AI connection test & defaults",
+          "paths": [
+            "src/ui/settings-tab.ts",
+            "src/settings.ts"
+          ],
+          "deps": [
+            "view-card-styles",
+            "data-canvas",
+            "data-hiwords-pack",
+            "service-ai",
+            "infra-i18n-utils"
+          ],
+          "adrKeywords": ["getSettingDefinitions", "eslint-plugin-obsidianmd", "AI", "template"]
+        },
+        {
+          "id": "view-card-styles",
+          "name": "结构化词卡与样式系统",
+          "nameEn": "Structured Word Card & Styles",
+          "desc": "结构化词卡分区渲染、预览密度/发音交互与全插件 CSS 视觉样式表",
+          "descEn": "Structured word card section renderer, preview density, audio triggers & plugin CSS",
+          "paths": [
+            "src/ui/word-card-renderer.ts",
+            "styles.css"
+          ],
+          "deps": ["infra-types-model"],
+          "adrKeywords": ["CSS", "LexicalContent", "card-type-registry", "template", "移动端"]
+        }
+      ]
+    },
+    {
+      "id": "highlighting",
+      "name": "多视图高亮引擎",
+      "nameEn": "Multi-Mode Highlighting",
+      "modules": [
+        {
+          "id": "highlight-editor",
+          "name": "编辑模式 CM6 高亮器",
+          "nameEn": "CodeMirror 6 Live Highlighter",
+          "desc": "基于 CodeMirror 6 ViewPlugin/Decoration 的可见区防抖高亮与模式短语分段装饰",
+          "descEn": "CodeMirror 6 ViewPlugin decorations with viewport debouncing & pattern-phrase segments",
+          "paths": [
+            "src/core/word-highlighter.ts"
+          ],
+          "deps": [
+            "core-vocabulary",
+            "infra-matching-engine",
+            "infra-i18n-utils"
+          ],
+          "adrKeywords": ["forms", "CSS", "favorites"]
+        },
+        {
+          "id": "highlight-reading-pdf",
+          "name": "阅读模式与 PDF 高亮器",
+          "nameEn": "Reading Mode & PDF Highlighters",
+          "desc": "Markdown 后处理器与 PDF 文本层 DOM 遍历高亮、视口可见性节流与跨窗口判断",
+          "descEn": "Markdown post-processor & PDF text-layer DOM highlighters with viewport throttling",
+          "paths": [
+            "src/ui/reading-mode-highlighter.ts",
+            "src/ui/pdf-highlighter.ts"
+          ],
+          "deps": [
+            "core-vocabulary",
+            "infra-matching-engine",
+            "infra-i18n-utils"
+          ],
+          "adrKeywords": ["eslint-plugin-obsidianmd", "forms", "CSS"]
+        }
+      ]
+    },
+    {
+      "id": "core",
+      "name": "词汇领域与学习状态",
+      "nameEn": "Vocabulary Domain & Study State",
+      "modules": [
+        {
+          "id": "core-vocabulary",
+          "name": "词汇管理器与索引缓存",
+          "nameEn": "Vocabulary Manager & Index Cache",
+          "desc": "多词库统一加载、词条/别名/StudyItem 索引缓存、增量内存写入与词条去重合并",
+          "descEn": "Multi-book loading, word/alias/StudyItem index cache, incremental writes & merge rules",
+          "paths": [
+            "src/core/vocabulary-manager.ts",
+            "src/core/index.ts"
+          ],
+          "deps": [
+            "data-canvas",
+            "data-hiwords-pack",
+            "infra-types-model"
+          ],
+          "adrKeywords": ["LexicalContent", "favorites", "事务", "forms", "个人笔记"]
+        },
+        {
+          "id": "core-mastered",
+          "name": "掌握状态与进度服务",
+          "nameEn": "Mastered Status & Progress Service",
+          "desc": "基于全局 StudyKey 的已掌握标记/取消、旧版分组迁移与跨视图状态广播",
+          "descEn": "StudyKey-based mastery toggle, legacy status migration & cross-view state broadcast",
+          "paths": [
+            "src/core/mastered-service.ts"
+          ],
+          "deps": [
+            "core-vocabulary",
+            "infra-i18n-utils",
+            "infra-types-model"
+          ],
+          "adrKeywords": ["事务", "favorites", "个人笔记"]
+        }
+      ]
+    },
+    {
+      "id": "data-services",
+      "name": "词库存储与 AI 服务",
+      "nameEn": "Vocabulary Storage & AI Services",
+      "modules": [
+        {
+          "id": "data-canvas",
+          "name": "Canvas 词库解析与写入",
+          "nameEn": "Canvas Book Parser & Editor",
+          "desc": "Obsidian Canvas 生词本 JSON 解析、分区/别名提取、原子写入与网格自动布局",
+          "descEn": "Obsidian Canvas book JSON parser, section/alias extraction, atomic writes & grid layout",
+          "paths": [
+            "src/canvas/"
+          ],
+          "deps": [
+            "infra-matching-engine",
+            "infra-types-model"
+          ],
+          "adrKeywords": ["事务", "个人笔记", "template"]
+        },
+        {
+          "id": "data-hiwords-pack",
+          "name": ".hiwords 结构化词库解析",
+          "nameEn": ".hiwords Pack Parser",
+          "desc": ".hiwords JSON 词库包校验、元数据读取与结构化 WordCard 到 WordDefinition 映射",
+          "descEn": ".hiwords JSON pack validation, metadata reading & structured WordCard mapping",
+          "paths": [
+            "src/card/"
+          ],
+          "deps": [
+            "infra-matching-engine",
+            "infra-types-model"
+          ],
+          "adrKeywords": ["LexicalContent", "card-type-registry", "MDX", "sandbox", "template", "forms"]
+        },
+        {
+          "id": "service-ai",
+          "name": "AI 释义与划词翻译服务",
+          "nameEn": "AI Dictionary & Translation Services",
+          "desc": "多厂商 AI API（OpenAI/Claude/Gemini/Custom）适配、24h/30m 响应缓存与重试",
+          "descEn": "Multi-provider AI adapters (OpenAI/Claude/Gemini/Custom), TTL caching & retries",
+          "paths": [
+            "src/services/dictionary-service.ts",
+            "src/services/translation-service.ts"
+          ],
+          "deps": [
+            "infra-i18n-utils",
+            "infra-types-model"
+          ],
+          "adrKeywords": ["AI", "MDX", "sandbox"]
+        }
+      ]
+    },
+    {
+      "id": "infra-ops",
+      "name": "基础底座与构建发布",
+      "nameEn": "Core Foundation & Release Ops",
+      "modules": [
+        {
+          "id": "infra-matching-engine",
+          "name": "匹配算法与高亮工具",
+          "nameEn": "Trie, Pattern & Highlight Engine",
+          "desc": "CJK 感知前缀树（Trie）、... 跨词模式短语匹配、高亮路径过滤与 DOM 清理工具",
+          "descEn": "CJK-aware Trie, ... pattern-phrase matcher, highlight path filter & DOM utilities",
+          "paths": [
+            "src/utils/trie.ts",
+            "src/utils/pattern-matcher.ts",
+            "src/utils/highlight-utils.ts"
+          ],
+          "deps": ["infra-types-model"],
+          "adrKeywords": ["forms", "eslint-plugin-obsidianmd"]
+        },
+        {
+          "id": "infra-i18n-utils",
+          "name": "多语言、语音与通用工具",
+          "nameEn": "i18n, TTS & Helper Utilities",
+          "desc": "6 国语言国际化（en/zh/es/fr/de/ja）、TTS 音频播放、上下文句子提取与颜色映射",
+          "descEn": "6-locale i18n (en/zh/es/fr/de/ja), TTS playback, sentence extraction & color utilities",
+          "paths": [
+            "src/i18n/",
+            "src/utils/tts.ts",
+            "src/utils/sentence-extractor.ts",
+            "src/utils/color-utils.ts",
+            "src/utils/index.ts"
+          ],
+          "deps": ["infra-types-model"],
+          "adrKeywords": ["CSS", "移动端", "eslint-plugin-obsidianmd"]
+        },
+        {
+          "id": "infra-types-model",
+          "name": "领域类型与 StudyKey 规范",
+          "nameEn": "Domain Types & StudyKey Model",
+          "desc": "WordCard、WordDefinition、StudyItem、Canvas 与插件设置类型及全局 StudyKey 规范化",
+          "descEn": "WordCard, WordDefinition, StudyItem, Canvas & settings types plus StudyKey normalization",
+          "paths": [
+            "src/utils/types.ts",
+            "src/utils/study-key.ts"
+          ],
+          "deps": [],
+          "adrKeywords": ["LexicalContent", "card-type-registry", "forms", "template"]
+        },
+        {
+          "id": "ops-build-release",
+          "name": "构建规范与发布流水线",
+          "nameEn": "Build, Lint & Release Pipeline",
+          "desc": "esbuild 打包、TypeScript/ESLint 配置、版本递增脚本与 GitHub Release Attestations 流水线",
+          "descEn": "esbuild bundler, TypeScript/ESLint config, version bump script & GitHub Release workflow",
+          "paths": [
+            ".github/workflows/release.yml",
+            "esbuild.config.mjs",
+            "version-bump.mjs",
+            "package.json",
+            "manifest.json",
+            "versions.json",
+            "tsconfig.json",
+            ".eslintrc",
+            "hidesk-arch.json",
+            "AGENTS.md",
+            "docs/"
+          ],
+          "deps": ["view-plugin-shell"],
+          "adrKeywords": ["eslint-plugin-obsidianmd", "AGENTS.md"]
+        }
+      ]
+    }
+  ],
+  "chains": [
+    {
+      "id": "chain-editor-highlight",
+      "name": "多视图词汇高亮链路",
+      "nameEn": "Multi-View Highlight Chain",
+      "desc": "插件加载 .hiwords 与 Canvas 词库构建索引，由 CM6/阅读/PDF 高亮器经前缀树与模式短语引擎实时标注文档词汇",
+      "descEn": "Plugin loads .hiwords & Canvas books into index cache, driving CM6/Reading/PDF highlighters via Trie & pattern matching",
+      "steps": [
+        "view-plugin-shell",
+        "highlight-editor",
+        "infra-matching-engine",
+        "core-vocabulary",
+        "data-hiwords-pack"
+      ]
+    },
+    {
+      "id": "chain-hover-study-mastery",
+      "name": "悬停查词与掌握流转链路",
+      "nameEn": "Hover Lookup & Mastery Chain",
+      "desc": "悬停高亮词触发释义浮窗渲染结构化词卡，支持记录个人笔记或标记已掌握并同步刷新各视图高亮",
+      "descEn": "Hovering highlights opens the definition popover with structured cards, personal notes, and StudyKey mastery sync",
+      "steps": [
+        "highlight-reading-pdf",
+        "view-popovers-modals",
+        "view-card-styles",
+        "core-mastered",
+        "core-vocabulary"
+      ]
+    },
+    {
+      "id": "chain-ai-translate-capture",
+      "name": "AI 划词翻译与入库链路",
+      "nameEn": "AI Translate & Word Capture Chain",
+      "desc": "划词翻译或右键生词经 AI 服务生成释义与语境例句，通过词条弹窗原子写入 Canvas 词库并增量刷新缓存",
+      "descEn": "Selection translate or quick-add queries AI providers for definitions and atomically writes nodes to Canvas books",
+      "steps": [
+        "view-plugin-shell",
+        "view-popovers-modals",
+        "service-ai",
+        "core-vocabulary",
+        "data-canvas"
+      ]
+    },
+    {
+      "id": "chain-library-sidebar-browse",
+      "name": "词库管理与侧边栏学习链路",
+      "nameEn": "Library & Sidebar Study Chain",
+      "desc": "词库管理页与当前文档侧边栏聚合多来源 StudyItem，按设置页偏好渲染结构化词卡并支持移动端快速复习",
+      "descEn": "Library view & note sidebar aggregate multi-source StudyItems, rendering structured cards with settings-driven layout",
+      "steps": [
+        "view-sidebar-library",
+        "view-card-styles",
+        "core-vocabulary",
+        "data-hiwords-pack",
+        "infra-types-model"
+      ]
+    }
+  ]
+}
